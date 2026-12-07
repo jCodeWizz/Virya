@@ -1,9 +1,5 @@
 lexer grammar ViryaLexer;
 
-@header {
-package antlr4;
-}
-
 // Types
 INT : 'int';
 STRING : 'string';

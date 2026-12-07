@@ -6,7 +6,7 @@ import util.Utils;
 import java.util.Arrays;
 import java.util.List;
 
-import static antlr4.ViryaLexer.*;
+import static virya.grammar.ViryaLexer.*;
 import static org.junit.Assert.*;
 
 public class LexerTests {

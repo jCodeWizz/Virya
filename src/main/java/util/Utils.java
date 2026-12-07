@@ -1,7 +1,7 @@
 package util;
 
-import antlr4.ViryaLexer;
-import antlr4.ViryaParser;
+import virya.grammar.ViryaLexer;
+import virya.grammar.ViryaParser;
 import org.antlr.v4.runtime.*;
 import org.antlr.v4.runtime.tree.ParseTree;
 
