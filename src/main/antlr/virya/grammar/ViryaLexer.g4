@@ -12,6 +12,7 @@ ELSE : 'else';
 WHILE : 'while';
 DO : 'do';
 ELSEIF : 'else if';
+PRINT : 'print';
 
 // Visibility
 PRIVATE : 'private';
@@ -26,6 +27,8 @@ INHERIT : '<';
 END_STATEMENT : ';';
 ASSIGN : '=';
 SEPERATE : ',';
+PLUS : '+';
+MINUS : '-';
 
 // Instant values
 BOOL_VAL : TRUE | FALSE;
