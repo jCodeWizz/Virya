@@ -1,3 +1,5 @@
 int x = 10;
 int y = 20;
-int z = x + y;
+int z = create();
+z = x + y;
+print(z);

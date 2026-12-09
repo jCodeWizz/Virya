@@ -15,8 +15,8 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     private final LLVMModuleRef module;
     private final LLVMBuilderRef builder;
 
-    private final LLVMValueRef printfFunction;
-    private final LLVMTypeRef printfType;
+    private LLVMValueRef printfFunction;
+    private LLVMTypeRef printfType;
 
     public HashMap<String, LLVMValueRef> variables = new HashMap<>();
 
@@ -25,6 +25,10 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         module =  LLVMModuleCreateWithNameInContext("Virya", context);
         builder = LLVMCreateBuilderInContext(context);
 
+        generatePrintCode();
+    }
+
+    private void generatePrintCode() {
         LLVMTypeRef intType = LLVMInt32TypeInContext(context);
         LLVMTypeRef charPointerType = LLVMPointerType(
                 LLVMInt8TypeInContext(context), 0
@@ -58,6 +62,19 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         LLVMBuildRet(builder, LLVMConstInt(LLVMInt32TypeInContext(context), 0, 0));
 
         return function;
+    }
+
+    @Override
+    public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
+
+        //start block
+
+        //visit children to fill up block
+
+        //
+
+
+        return null;
     }
 
     @Override

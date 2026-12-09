@@ -3,13 +3,14 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: statement*;
-statement: assignment | print | ifStatement;
-ifStatement: IF PAR_OPEN expression PAR_CLOSE scope;
-scope: SCOPE_OPEN statement* SCOPE_CLOSE;
-
-
+statement: assignment | print;
 
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
+
+functionDeclaration: type IDENTIFIER PAR_OPEN paramaters PAR_CLOSE scope;
+paramaters: paramater (SEPERATE paramater)*;
+paramater: type IDENTIFIER;
+scope: SCOPE_OPEN statement* SCOPE_CLOSE;
 
 assignment
     : variableDeclaration
@@ -19,8 +20,6 @@ variableDeclaration : type IDENTIFIER ASSIGN expression END_STATEMENT;
 variableAssignment : IDENTIFIER ASSIGN expression END_STATEMENT;
 type
     : INT
-    | STRING
-    | BOOLEAN
     ;
 expression
     : INTEGER_VAL                      #IntegerExpression
