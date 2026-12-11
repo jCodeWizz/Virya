@@ -1,11 +1,16 @@
 package visitors;
 
+import main.FunctionSymbol;
+import main.Scopes;
+import main.Type;
 import org.bytedeco.javacpp.PointerPointer;
 import org.bytedeco.llvm.LLVM.*;
 import virya.grammar.ViryaParser;
 import virya.grammar.ViryaParserBaseVisitor;
 
 import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 import static org.bytedeco.llvm.global.LLVM.*;
 
@@ -20,12 +25,35 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     public HashMap<String, LLVMValueRef> variables = new HashMap<>();
 
-    public CodeGenVisitor() {
+    private final Scopes scopes;
+    private final Map<String, FunctionSymbol> functions;
+
+    public CodeGenVisitor(Scopes scopes, Map<String, FunctionSymbol> functions) {
+        this.scopes = scopes;
+        this.functions = functions;
+
+        System.out.println(functions);
+
         context = LLVMContextCreate();
         module =  LLVMModuleCreateWithNameInContext("Virya", context);
         builder = LLVMCreateBuilderInContext(context);
 
         generatePrintCode();
+        generateFunctionHeaders();
+    }
+
+    private void generateFunctionHeaders() {
+        for (FunctionSymbol f : functions.values()) {
+            PointerPointer<LLVMTypeRef> args = new PointerPointer<>(f.parameterTypes().size());
+            for (int i = 0; i < f.parameterTypes().size(); i++) {
+                args.put(i, Type.toLLVMType(f.parameterTypes().get(i), context));
+            }
+
+            LLVMTypeRef functionType = LLVMFunctionType(LLVMInt32TypeInContext(context), args, f.parameterTypes().size(), 0);
+            LLVMValueRef function = LLVMAddFunction(module, f.name(), functionType);
+            LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(context, function, "entry");
+            LLVMPositionBuilderAtEnd(builder, entry);
+        }
     }
 
     private void generatePrintCode() {
@@ -48,31 +76,25 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
-    public LLVMValueRef visitFile(ViryaParser.FileContext ctx) {
+    public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
 
-        //Create basic entry function + block
-        LLVMTypeRef functionType = LLVMFunctionType(LLVMInt32TypeInContext(context), (LLVMTypeRef) null, 0, 0);
-        LLVMValueRef function = LLVMAddFunction(module, "main", functionType);
-        LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(context, function, "entry");
+        FunctionSymbol f = functions.get(ctx.IDENTIFIER().getText());
+
+        LLVMValueRef function = LLVMGetNamedFunction(module, f.name());
+        LLVMBasicBlockRef entry = LLVMGetEntryBasicBlock(function);
         LLVMPositionBuilderAtEnd(builder, entry);
 
-        visitChildren(ctx);
-
-        //close basic function
-        LLVMBuildRet(builder, LLVMConstInt(LLVMInt32TypeInContext(context), 0, 0));
+        visitChildren(ctx); //TODO: last child always has to be a return statement?
 
         return function;
     }
 
     @Override
-    public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
+    public LLVMValueRef visitReturn(ViryaParser.ReturnContext ctx) {
 
-        //start block
+        LLVMValueRef value = visit(ctx.expression());
 
-        //visit children to fill up block
-
-        //
-
+        LLVMBuildRet(builder, value);
 
         return null;
     }
@@ -123,6 +145,33 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
 
         return LLVMBuildLoad2(builder, intType, pointer, ctx.IDENTIFIER().getText());
+    }
+
+    @Override
+    public LLVMValueRef visitFunctionExpression(ViryaParser.FunctionExpressionContext ctx) {
+        FunctionSymbol f = functions.get(ctx.IDENTIFIER().getText());
+
+
+
+        LLVMValueRef function = LLVMGetNamedFunction(module, f.name());
+        LLVMTypeRef functionType = LLVMGlobalGetValueType(function);
+
+        PointerPointer<LLVMValueRef> arguments = new PointerPointer<>(f.parameterTypes().size());
+
+        for (int i = 0; i < f.parameterTypes().size(); i++) {
+            LLVMValueRef argument = visit(ctx.arguments().expression(i));
+
+            arguments.put(i, argument);
+        }
+
+        return LLVMBuildCall2(
+                builder,
+                functionType,
+                function,
+                arguments,
+                f.parameterTypes().size(),
+                "calltmp"
+        );
     }
 
     @Override

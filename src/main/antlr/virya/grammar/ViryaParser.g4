@@ -2,14 +2,19 @@ parser grammar ViryaParser;
 
 options { tokenVocab = ViryaLexer; }
 
-file: statement*;
-statement: assignment | print;
+file: functionDeclaration*;
+statement: assignment | print | return;
 
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
+return : RETURN expression END_STATEMENT;
 
-functionDeclaration: type IDENTIFIER PAR_OPEN paramaters PAR_CLOSE scope;
-paramaters: paramater (SEPERATE paramater)*;
-paramater: type IDENTIFIER;
+functionDeclaration: type IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
+
+parameters: parameter (SEPERATE parameter)*;
+parameter: type IDENTIFIER;
+
+arguments: expression (SEPERATE expression)*;
+
 scope: SCOPE_OPEN statement* SCOPE_CLOSE;
 
 assignment
@@ -23,6 +28,7 @@ type
     ;
 expression
     : INTEGER_VAL                      #IntegerExpression
+    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE    #FunctionExpression
     | IDENTIFIER                       #VariableExpression
     | expression PLUS expression       #AddExpression
     ;

@@ -13,6 +13,7 @@ WHILE : 'while';
 DO : 'do';
 ELSEIF : 'else if';
 PRINT : 'print';
+RETURN : 'return';
 
 // Visibility
 PRIVATE : 'private';

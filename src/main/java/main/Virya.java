@@ -2,6 +2,7 @@
 package main;
 
 import org.antlr.v4.runtime.*;
+import org.antlr.v4.runtime.tree.ParseTree;
 import org.bytedeco.javacpp.BytePointer;
 
 import org.bytedeco.javacpp.Pointer;
@@ -21,11 +22,15 @@ import java.nio.file.Path;
 public class Virya {
 
     public static void main(String[] args) throws Exception {
+
+        ParseTree tree = Utils.parseTree("programs/simple.vy");
+
         TypeVisitor type = new TypeVisitor();
-        CodeGenVisitor codeGen = new CodeGenVisitor();
+        type.visit(tree);
+        CodeGenVisitor codeGen = new CodeGenVisitor(type.getScopes(), type.getFunctionSymbols());
+        LLVMValueRef function = codeGen.visit(tree);
 
         try {
-            LLVMValueRef function = codeGen.visit(Utils.parseTree("programs/simple.vy"));
             BytePointer ir = LLVMPrintModuleToString(codeGen.getModule());
 
             LLVMModuleRef mod = codeGen.getModule();
