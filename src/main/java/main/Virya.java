@@ -47,8 +47,8 @@ public class Virya {
                 return;
             }
 
-            LLVMRunFunction(engine, function, 0, (PointerPointer) null);
-
+            LLVMGenericValueRef valueRef = LLVMRunFunction(engine, function, 0, (PointerPointer) null);
+            System.out.println("Return code: " + LLVMGenericValueToInt(valueRef, 1));
             try {
                 System.out.println(ir.getString());
             } finally {

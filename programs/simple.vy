@@ -1,7 +1,4 @@
-int CreaTe() {
-    int x = 10;
-    return x;
-}
+
 
 int main() {
     int x = 10;
@@ -10,5 +7,10 @@ int main() {
     print(z);
 
     return 0;
+}
+
+int CreaTe() {
+    int x = 10;
+    return x;
 }
 

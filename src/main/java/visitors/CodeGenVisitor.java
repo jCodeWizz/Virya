@@ -76,6 +76,13 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitFile(ViryaParser.FileContext ctx) {
+        visitChildren(ctx);
+
+        return LLVMGetNamedFunction(module, "main");
+    }
+
+    @Override
     public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
 
         FunctionSymbol f = functions.get(ctx.IDENTIFIER().getText());
