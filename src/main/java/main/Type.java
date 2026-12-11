@@ -9,7 +9,7 @@ public enum Type {
     INT,
     FLOAT,
     STRING,
-    BOOLEAN,
+    BOOL,
     VOID,
     UNKNOWN;
 
@@ -20,7 +20,7 @@ public enum Type {
             case STRING -> LLVMPointerType(
                     LLVMInt8TypeInContext(context), 0
             );
-            case BOOLEAN -> LLVMInt1TypeInContext(context);
+            case BOOL -> LLVMInt1TypeInContext(context);
             case VOID -> LLVMVoidTypeInContext(context);
             default -> null;
         };

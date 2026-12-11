@@ -25,10 +25,12 @@ variableDeclaration : type IDENTIFIER ASSIGN expression END_STATEMENT;
 variableAssignment : IDENTIFIER ASSIGN expression END_STATEMENT;
 type
     : INT
+    | BOOL
     ;
 expression
-    : INTEGER_VAL                      #IntegerExpression
-    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE    #FunctionExpression
-    | IDENTIFIER                       #VariableExpression
-    | expression PLUS expression       #AddExpression
+    : INTEGER_VAL                                   #IntegerExpression
+    | BOOL_VAL                                      #BoolExpression
+    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #FunctionExpression
+    | IDENTIFIER                                    #VariableExpression
+    | expression PLUS expression                    #AddExpression
     ;

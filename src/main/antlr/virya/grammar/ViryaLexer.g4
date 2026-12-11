@@ -3,7 +3,7 @@ lexer grammar ViryaLexer;
 // Types
 INT : 'int';
 STRING : 'string';
-BOOLEAN : 'bool';
+BOOL : 'bool';
 VOID : 'void';
 
 // Flow
@@ -32,7 +32,7 @@ PLUS : '+';
 MINUS : '-';
 
 // Instant values
-BOOL_VAL : TRUE | FALSE;
+BOOL_VAL : 'TRUE' | 'FALSE';
 TRUE : 'true';
 FALSE : 'false';
 IDENTIFIER : ('a'..'z'|'A'..'Z')+('a'..'z'|'A'..'Z'|'0'..'9')*;

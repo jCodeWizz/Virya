@@ -49,7 +49,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
                 args.put(i, Type.toLLVMType(f.parameterTypes().get(i), context));
             }
 
-            LLVMTypeRef functionType = LLVMFunctionType(LLVMInt32TypeInContext(context), args, f.parameterTypes().size(), 0);
+            LLVMTypeRef functionType = LLVMFunctionType(Type.toLLVMType(f.returnType(), context), args, f.parameterTypes().size(), 0);
             LLVMValueRef function = LLVMAddFunction(module, f.name(), functionType);
             LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(context, function, "entry");
             LLVMPositionBuilderAtEnd(builder, entry);
@@ -108,9 +108,9 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
-        LLVMTypeRef intType = LLVMInt32TypeInContext(context);
+        LLVMTypeRef type = Type.toLLVMType(Type.valueOf(ctx.type().getText().toUpperCase()), context);
 
-        LLVMValueRef pointer = LLVMBuildAlloca(builder, intType, ctx.IDENTIFIER().getText());
+        LLVMValueRef pointer = LLVMBuildAlloca(builder, type, ctx.IDENTIFIER().getText());
         LLVMValueRef value = visit(ctx.expression());
         LLVMBuildStore(builder, value, pointer);
 
@@ -143,6 +143,17 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         long number = Long.parseLong(ctx.INTEGER_VAL().getText());
 
         return LLVMConstInt(intType, number, 1);
+    }
+
+    @Override
+    public LLVMValueRef visitBoolExpression(ViryaParser.BoolExpressionContext ctx) {
+        LLVMTypeRef boolType = LLVMInt1TypeInContext(context);
+
+        if (ctx.BOOL_VAL().getText().equals("TRUE")) {
+            return LLVMConstInt(boolType, 1, 0);
+        } else {
+            return LLVMConstInt(boolType, 0, 0);
+        }
     }
 
     @Override
@@ -183,8 +194,6 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitPrint(ViryaParser.PrintContext ctx) {
-
-        LLVMTypeRef intType = LLVMInt32TypeInContext(context);
         LLVMValueRef value = visit(ctx.expression());
         LLVMValueRef format = LLVMBuildGlobalStringPtr(builder, "%d\n", ".format");
 
