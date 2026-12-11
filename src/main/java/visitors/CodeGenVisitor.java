@@ -35,7 +35,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         System.out.println(functions);
 
         context = LLVMContextCreate();
-        module =  LLVMModuleCreateWithNameInContext("Virya", context);
+        module = LLVMModuleCreateWithNameInContext("Virya", context);
         builder = LLVMCreateBuilderInContext(context);
 
         generatePrintCode();
@@ -130,11 +130,60 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
-    public LLVMValueRef visitAddExpression(ViryaParser.AddExpressionContext ctx) {
-        LLVMValueRef left = visit(ctx.expression(0));
-        LLVMValueRef right = visit(ctx.expression(1));
+    public LLVMValueRef visitExpression(ViryaParser.ExpressionContext ctx) {
+        return visit(ctx.equalityExpression());
+    }
 
-        return LLVMBuildAdd(builder, left, right, "addtmp");
+    @Override
+    public LLVMValueRef visitEqualityExpression(ViryaParser.EqualityExpressionContext ctx) {
+        return visitChildren(ctx);
+    }
+
+    @Override
+    public LLVMValueRef visitAdditiveExpression(ViryaParser.AdditiveExpressionContext ctx) {
+
+        LLVMValueRef result = visit(ctx.multiplicativeExpression(0));
+
+        for (int i = 1; i < ctx.multiplicativeExpression().size(); i++) {
+            LLVMValueRef right = visit(ctx.multiplicativeExpression(i));
+
+            String operator = ctx.getChild(2 * i - 1).getText();
+
+            LLVMValueRef value;
+
+            if (operator.equals("+")) {
+                value = LLVMBuildAdd(builder, result, right, "addtmp");
+            } else {
+                value = LLVMBuildSub(builder, result, right, "subtmp");
+            }
+
+            result = value;
+        }
+
+        return result;
+    }
+
+    @Override
+    public LLVMValueRef visitMultiplicativeExpression(ViryaParser.MultiplicativeExpressionContext ctx) {
+        LLVMValueRef result = visit(ctx.primitiveExpression(0));
+
+        for (int i = 1; i < ctx.primitiveExpression().size(); i++) {
+            LLVMValueRef right = visit(ctx.primitiveExpression(i));
+
+            String operator = ctx.getChild(2 * i - 1).getText();
+
+            LLVMValueRef value;
+
+            if (operator.equals("*")) {
+                value = LLVMBuildMul(builder, result, right, "multmp");
+            } else {
+                value = LLVMBuildSDiv(builder, result, right, "divtmp");
+            }
+
+            result = value;
+        }
+
+        return result;
     }
 
     @Override
@@ -168,8 +217,6 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     @Override
     public LLVMValueRef visitFunctionExpression(ViryaParser.FunctionExpressionContext ctx) {
         FunctionSymbol f = functions.get(ctx.IDENTIFIER().getText());
-
-
 
         LLVMValueRef function = LLVMGetNamedFunction(module, f.name());
         LLVMTypeRef functionType = LLVMGlobalGetValueType(function);

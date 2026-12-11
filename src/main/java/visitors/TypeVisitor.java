@@ -63,18 +63,6 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     }
 
     @Override
-    public Type visitAddExpression(ViryaParser.AddExpressionContext ctx) {
-        Type a = visit(ctx.expression(0));
-        Type b = visit(ctx.expression(1));
-
-        if (a != b) {
-            throw new TypeException(a, b);
-        }
-
-        return a;
-    }
-
-    @Override
     public Type visitVariableAssignment(ViryaParser.VariableAssignmentContext ctx) {
 
         Type expression = visit(ctx.expression());

@@ -30,6 +30,10 @@ ASSIGN : '=';
 SEPERATE : ',';
 PLUS : '+';
 MINUS : '-';
+MULTIPLY : '*';
+DIVIDE : '/';
+EQUALS : '==';
+NOT_EQUALS : '!=';
 
 // Instant values
 BOOL_VAL : 'TRUE' | 'FALSE';

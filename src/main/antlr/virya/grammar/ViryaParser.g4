@@ -27,10 +27,30 @@ type
     : INT
     | BOOL
     ;
+
 expression
-    : INTEGER_VAL                                   #IntegerExpression
-    | BOOL_VAL                                      #BoolExpression
-    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #FunctionExpression
-    | IDENTIFIER                                    #VariableExpression
-    | expression PLUS expression                    #AddExpression
+    : equalityExpression
+    ;
+
+equalityExpression
+    : additiveExpression
+      ((EQUALS | NOT_EQUALS) additiveExpression)*
+    ;
+
+additiveExpression
+    : multiplicativeExpression
+      ((PLUS | MINUS) multiplicativeExpression)*
+    ;
+
+multiplicativeExpression
+    : primitiveExpression
+      ((MULTIPLY | DIVIDE) primitiveExpression)*
+    ;
+
+primitiveExpression
+    : INTEGER_VAL                                   #integerExpression
+    | BOOL_VAL                                      #boolExpression
+    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #functionExpression
+    | IDENTIFIER                                    #variableExpression
+    | PAR_OPEN expression PAR_CLOSE                 #parExpression
     ;
