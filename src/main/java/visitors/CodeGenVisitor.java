@@ -136,6 +136,34 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitIf(ViryaParser.IfContext ctx) {
+
+        LLVMValueRef result = visit(ctx.equalityExpression());
+        LLVMValueRef function = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
+
+        LLVMBasicBlockRef ifBlock = LLVMAppendBasicBlockInContext(context, function, "if");
+        LLVMBasicBlockRef elseBlock = LLVMAppendBasicBlockInContext(context, function, "else");
+        LLVMBasicBlockRef endBlock = LLVMAppendBasicBlockInContext(context, function, "end");
+        LLVMBuildCondBr(builder, result, ifBlock, elseBlock);
+
+        LLVMPositionBuilderAtEnd(builder, ifBlock);
+        visit(ctx.scope(0));
+
+        if (LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) == null) { LLVMBuildBr(builder, endBlock); }
+
+        LLVMPositionBuilderAtEnd(builder, elseBlock);
+
+        if (ctx.scope().size() > 1) {
+            visit(ctx.scope(1));
+        }
+
+        if (LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) == null) { LLVMBuildBr(builder, endBlock); }
+
+        LLVMPositionBuilderAtEnd(builder, endBlock);
+        return null;
+    }
+
+    @Override
     public LLVMValueRef visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
         LLVMTypeRef type = Type.toLLVMType(Type.valueOf(ctx.type().getText().toUpperCase()), context);
 
@@ -165,7 +193,25 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitEqualityExpression(ViryaParser.EqualityExpressionContext ctx) {
-        return visitChildren(ctx);
+        LLVMValueRef result = visit(ctx.additiveExpression(0));
+
+        for (int i = 1; i < ctx.additiveExpression().size(); i++) {
+            LLVMValueRef right = visit(ctx.additiveExpression(i));
+
+            String operator = ctx.getChild(2 * i - 1).getText();
+
+            LLVMValueRef value;
+
+            if (operator.equals("==")) {
+                value = LLVMBuildICmp(builder, LLVMIntEQ, result, right, "eqtmp");
+            } else {
+                value = LLVMBuildICmp(builder, LLVMIntNE, result, right, "ieqtmp");
+            }
+
+            result = value;
+        }
+
+        return result;
     }
 
     @Override

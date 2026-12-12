@@ -1,11 +1,18 @@
 
 int main() {
-    print(add(5, 15));
-    print(add(5, 15));
-
+    int x = fib(5);
+    print(x);
     return 0;
 }
 
-int add(int x, int y) {
-    return x + y;
+int fib(int n) {
+    if (n == 0) {
+        return 0;
+    }
+
+    if (n == 1) {
+        return 1;
+    }
+
+    return fib(n - 1) + fib(n - 2);
 }

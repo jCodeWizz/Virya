@@ -3,8 +3,9 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: functionDeclaration*;
-statement: assignment | print | return;
+statement: assignment | print | return | if;
 
+if : IF PAR_OPEN equalityExpression PAR_CLOSE scope (ELSE scope)?;
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
 return : RETURN expression END_STATEMENT;
 
@@ -21,31 +22,17 @@ assignment
     : variableDeclaration
     | variableAssignment
     ;
+
 variableDeclaration : type IDENTIFIER ASSIGN expression END_STATEMENT;
 variableAssignment : IDENTIFIER ASSIGN expression END_STATEMENT;
-type
-    : INT
-    | BOOL
-    ;
 
-expression
-    : equalityExpression
-    ;
+expression : equalityExpression;
 
-equalityExpression
-    : additiveExpression
-      ((EQUALS | NOT_EQUALS) additiveExpression)*
-    ;
+equalityExpression : additiveExpression ((EQUALS | NOT_EQUALS) additiveExpression)*;
 
-additiveExpression
-    : multiplicativeExpression
-      ((PLUS | MINUS) multiplicativeExpression)*
-    ;
+additiveExpression : multiplicativeExpression ((PLUS | MINUS) multiplicativeExpression)*;
 
-multiplicativeExpression
-    : primitiveExpression
-      ((MULTIPLY | DIVIDE) primitiveExpression)*
-    ;
+multiplicativeExpression : primitiveExpression((MULTIPLY | DIVIDE) primitiveExpression)*;
 
 primitiveExpression
     : INTEGER_VAL                                   #integerExpression
@@ -53,4 +40,9 @@ primitiveExpression
     | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #functionExpression
     | IDENTIFIER                                    #variableExpression
     | PAR_OPEN expression PAR_CLOSE                 #parExpression
+    ;
+
+type
+    : INT
+    | BOOL
     ;
