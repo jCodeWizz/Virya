@@ -1,20 +1,11 @@
 
-
-bool thisIsTrue() {
-    return TRUE;
-}
-
 int main() {
-    int x = 10;
-    int y = 20;
-    int z = CreaTe();
-    print(z);
+    print(add(5, 15));
+    print(add(5, 15));
 
     return 0;
 }
 
-int CreaTe() {
-    int x = 10;
-    return x;
+int add(int x, int y) {
+    return x + y;
 }
-

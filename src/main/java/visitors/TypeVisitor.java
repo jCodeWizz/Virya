@@ -10,7 +10,7 @@ import java.util.*;
 
 public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
-    private final Scopes scopes = new Scopes();
+    private final Scopes<Type> scopes = new Scopes<>();
     private final Map<String, FunctionSymbol> functionSymbols = new HashMap<>();
 
     @Override
@@ -38,6 +38,27 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         return null;
     }
 
+    @Override
+    public Type visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
+
+        scopes.open();
+
+        if (ctx.parameters() != null) {
+            visit(ctx.parameters());
+        }
+
+        visitChildren(ctx.scope());
+        scopes.close();
+
+        return null;
+    }
+
+    @Override
+    public Type visitParameter(ViryaParser.ParameterContext ctx) {
+        scopes.put(ctx.IDENTIFIER().getText(), visitType(ctx.type()));
+
+        return null;
+    }
 
     @Override
     public Type visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
@@ -47,7 +68,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
         if (expression != type) { throw new TypeException(expression, type); }
 
-        scopes.addVariable(ctx.IDENTIFIER().getText(), type);
+        scopes.put(ctx.IDENTIFIER().getText(), visitType(ctx.type()));
 
         return type;
     }
@@ -66,7 +87,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitVariableAssignment(ViryaParser.VariableAssignmentContext ctx) {
 
         Type expression = visit(ctx.expression());
-        Type variable = scopes.getVariable(ctx.IDENTIFIER().getText());
+        Type variable = scopes.get(ctx.IDENTIFIER().getText());
 
         if (variable != expression) { throw new TypeException(expression, variable); }
 
@@ -75,7 +96,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitVariableExpression(ViryaParser.VariableExpressionContext ctx) {
-        return scopes.getVariable(ctx.IDENTIFIER().getText());
+        return scopes.get(ctx.IDENTIFIER().getText());
     }
 
     private void registerFunction(ViryaParser.FunctionDeclarationContext ctx) {
@@ -84,16 +105,19 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         Type returnType = Type.valueOf(ctx.type().getText().toUpperCase());
 
         List<Type> parameters = new ArrayList<>();
+        List<String> names = new ArrayList<>();
 
         if (ctx.parameters() != null) {
             for (var parameter : ctx.parameters().parameter()) {
-                parameters.add(Type.valueOf(parameter.type().getText()));
+                parameters.add(Type.valueOf(parameter.type().getText().toUpperCase()));
+                names.add(parameter.IDENTIFIER().getText());
             }
         }
 
         FunctionSymbol symbol = new FunctionSymbol(
                 name,
                 returnType,
+                names,
                 parameters
         );
 

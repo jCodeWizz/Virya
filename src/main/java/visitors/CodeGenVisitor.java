@@ -23,7 +23,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     private LLVMValueRef printfFunction;
     private LLVMTypeRef printfType;
 
-    public HashMap<String, LLVMValueRef> variables = new HashMap<>();
+    public Scopes<LLVMValueRef> variables = new Scopes<>();
 
     private final Scopes scopes;
     private final Map<String, FunctionSymbol> functions;
@@ -83,6 +83,17 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitScope(ViryaParser.ScopeContext ctx) {
+        variables.open();
+
+        visitChildren(ctx);
+
+        variables.close();
+
+        return null;
+    }
+
+    @Override
     public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
 
         FunctionSymbol f = functions.get(ctx.IDENTIFIER().getText());
@@ -91,7 +102,25 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         LLVMBasicBlockRef entry = LLVMGetEntryBasicBlock(function);
         LLVMPositionBuilderAtEnd(builder, entry);
 
-        visitChildren(ctx); //TODO: last child always has to be a return statement?
+        variables.open();
+
+        for (int i = 0; i < f.parameterIds().size(); i++) {
+
+            String name = f.parameterIds().get(i);
+
+            LLVMTypeRef type = Type.toLLVMType(f.parameterTypes().get(i), context);
+
+            LLVMValueRef argument = LLVMGetParam(function, i);
+            LLVMValueRef pointer = LLVMBuildAlloca(builder, type, name);
+
+            LLVMBuildStore(builder, argument, pointer);
+
+            variables.put(name, pointer);
+        }
+
+        visit(ctx.scope()); //TODO: last child always has to be a return statement?
+
+        variables.close();
 
         return function;
     }
@@ -110,8 +139,8 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     public LLVMValueRef visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
         LLVMTypeRef type = Type.toLLVMType(Type.valueOf(ctx.type().getText().toUpperCase()), context);
 
-        LLVMValueRef pointer = LLVMBuildAlloca(builder, type, ctx.IDENTIFIER().getText());
         LLVMValueRef value = visit(ctx.expression());
+        LLVMValueRef pointer = LLVMBuildAlloca(builder, type, ctx.IDENTIFIER().getText());
         LLVMBuildStore(builder, value, pointer);
 
         variables.put(ctx.IDENTIFIER().getText(), pointer);
@@ -207,11 +236,11 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitVariableExpression(ViryaParser.VariableExpressionContext ctx) {
-        LLVMTypeRef intType = LLVMInt32TypeInContext(context);
+        String id = ctx.IDENTIFIER().getText();
 
-        LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
+        LLVMValueRef pointer = variables.get(id);
 
-        return LLVMBuildLoad2(builder, intType, pointer, ctx.IDENTIFIER().getText());
+        return LLVMBuildLoad2(builder, LLVMGetAllocatedType(variables.get(id)), pointer, id);
     }
 
     @Override

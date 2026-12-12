@@ -1,39 +1,46 @@
 package main;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
 
-public class Scopes {
+public class Scopes<T> {
 
-    private final Deque<Map<String, Type>> scopes = new ArrayDeque<>();
+    private final Deque<Map<String, T>> scopes = new ArrayDeque<>();
+
+    public Scopes() {
+        open();
+    }
 
     public void open() {
-        scopes.add(new HashMap<>());
+        scopes.push(new HashMap<>());
     }
 
     public void close() {
-        System.out.println(scopes.pop());
-    }
-
-    public void addVariable(String id, Type type) {
-        Map<String, Type> currentScope = scopes.peek();
-
-        if (currentScope.containsKey(id)) {
-            throw new RuntimeException("Variable already declared: " + id);
+        if (scopes.size() <= 1) {
+            throw new IllegalStateException("Cannot close global scope");
         }
 
-        currentScope.put(id, type);
+        scopes.pop();
     }
 
-    public Type getVariable(String id) {
-        for (Map<String, Type> scope : scopes) {
-            if (scope.containsKey(id)) {
-                return scope.get(id);
+    public void put(String name, T value) {
+        Map<String, T> current = scopes.peek();
+
+        if (current.containsKey(name)) {
+            throw new IllegalStateException(
+                    "Variable already declared in this scope: " + name
+            );
+        }
+
+        current.put(name, value);
+    }
+
+    public T get(String name) {
+        for (Map<String, T> scope : scopes) {
+            if (scope.containsKey(name)) {
+                return scope.get(name);
             }
         }
 
-        throw new RuntimeException("Variable " + id + " not found");
+        throw new IllegalStateException("Unknown variable: " + name);
     }
 }
