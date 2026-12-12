@@ -3,8 +3,9 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: functionDeclaration*;
-statement: assignment | print | return | if;
+statement: assignment | print | return | if | while;
 
+while : WHILE PAR_OPEN equalityExpression PAR_CLOSE scope;
 if : IF PAR_OPEN equalityExpression PAR_CLOSE scope (ELSE scope)?;
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
 return : RETURN expression END_STATEMENT;

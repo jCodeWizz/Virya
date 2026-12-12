@@ -136,6 +136,30 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitWhile(ViryaParser.WhileContext ctx) {
+
+        LLVMValueRef function = LLVMGetBasicBlockParent(LLVMGetInsertBlock(builder));
+
+        LLVMBasicBlockRef conditionBlock = LLVMAppendBasicBlockInContext(context, function, "condition");
+        LLVMBasicBlockRef whileBlock = LLVMAppendBasicBlockInContext(context, function, "while");
+        LLVMBasicBlockRef endBlock = LLVMAppendBasicBlockInContext(context, function, "end");
+
+        LLVMBuildBr(builder, conditionBlock);
+
+        LLVMPositionBuilderAtEnd(builder, conditionBlock);
+        LLVMValueRef result = visit(ctx.equalityExpression());
+        LLVMBuildCondBr(builder, result, whileBlock, endBlock);
+
+        LLVMPositionBuilderAtEnd(builder, whileBlock);
+        visit(ctx.scope());
+        if (LLVMGetBasicBlockTerminator(LLVMGetInsertBlock(builder)) == null) { LLVMBuildBr(builder, conditionBlock); }
+
+        LLVMPositionBuilderAtEnd(builder, endBlock);
+
+        return null;
+    }
+
+    @Override
     public LLVMValueRef visitIf(ViryaParser.IfContext ctx) {
 
         LLVMValueRef result = visit(ctx.equalityExpression());

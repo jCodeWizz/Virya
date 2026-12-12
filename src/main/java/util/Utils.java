@@ -14,7 +14,7 @@ public class Utils {
 
     public static ParseTree parseTree(String file) {
         try {
-            String source = Files.readString(Path.of("programs/simple.vy"));
+            String source = Files.readString(Path.of(file));
             ViryaLexer lexer = new ViryaLexer(CharStreams.fromString(source));
             CommonTokenStream tokens = new CommonTokenStream(lexer);
             ViryaParser parser = new ViryaParser(tokens);

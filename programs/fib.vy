@@ -1,7 +1,12 @@
 
 int main() {
     int x = fib(5);
+    int y = fib(10);
     print(x);
+    print(y);
+
+    print(x * y);
+
     return 0;
 }
 
