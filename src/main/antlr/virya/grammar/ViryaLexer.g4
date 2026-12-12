@@ -10,7 +10,7 @@ VOID : 'void';
 IF : 'if';
 ELSE : 'else';
 WHILE : 'while';
-DO : 'do';
+FOR : 'for';
 ELSEIF : 'else if';
 PRINT : 'print';
 RETURN : 'return';

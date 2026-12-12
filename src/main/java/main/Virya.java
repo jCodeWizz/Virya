@@ -23,7 +23,7 @@ public class Virya {
 
     public static void main(String[] args) throws Exception {
 
-        ParseTree tree = Utils.parseTree("programs/while.vy");
+        ParseTree tree = Utils.parseTree("programs/fori.vy");
 
         TypeVisitor type = new TypeVisitor();
         type.visit(tree);

@@ -3,8 +3,9 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: functionDeclaration*;
-statement: assignment | print | return | if | while;
+statement: assignment | print | return | if | while | for;
 
+for : FOR PAR_OPEN assignment equalityExpression END_STATEMENT variableAssignment PAR_CLOSE scope;
 while : WHILE PAR_OPEN equalityExpression PAR_CLOSE scope;
 if : IF PAR_OPEN equalityExpression PAR_CLOSE scope (ELSE scope)?;
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
@@ -20,12 +21,12 @@ arguments: expression (SEPERATE expression)*;
 scope: SCOPE_OPEN statement* SCOPE_CLOSE;
 
 assignment
-    : variableDeclaration
-    | variableAssignment
+    : variableDeclaration END_STATEMENT
+    | variableAssignment END_STATEMENT
     ;
 
-variableDeclaration : type IDENTIFIER ASSIGN expression END_STATEMENT;
-variableAssignment : IDENTIFIER ASSIGN expression END_STATEMENT;
+variableDeclaration : type IDENTIFIER ASSIGN expression;
+variableAssignment : IDENTIFIER ASSIGN expression;
 
 expression : equalityExpression;
 
