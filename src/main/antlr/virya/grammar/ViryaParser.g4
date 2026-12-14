@@ -20,7 +20,7 @@ arguments: expression (SEPERATE expression)*;
 
 scope: SCOPE_OPEN statement* SCOPE_CLOSE;
 
-increase : IDENTIFIER INCREASE INTEGER_VAL END_STATEMENT;
+increase : IDENTIFIER INCREASE expression END_STATEMENT;
 increaseOne : IDENTIFIER INCREASE_ONE END_STATEMENT;
 
 assignment

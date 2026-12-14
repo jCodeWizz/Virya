@@ -27,7 +27,7 @@ public class Virya {
 
         TypeVisitor type = new TypeVisitor();
         type.visit(tree);
-        CodeGenVisitor codeGen = new CodeGenVisitor(type.getScopes(), type.getFunctionSymbols());
+        CodeGenVisitor codeGen = new CodeGenVisitor(type.getFunctionSymbols());
         LLVMValueRef function = codeGen.visit(tree);
 
         try {

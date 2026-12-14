@@ -24,12 +24,9 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     private LLVMTypeRef printfType;
 
     public Scopes<LLVMValueRef> variables = new Scopes<>();
-
-    private final Scopes scopes;
     private final Map<String, FunctionSymbol> functions;
 
-    public CodeGenVisitor(Scopes scopes, Map<String, FunctionSymbol> functions) {
-        this.scopes = scopes;
+    public CodeGenVisitor(Map<String, FunctionSymbol> functions) {
         this.functions = functions;
 
         System.out.println(functions);
@@ -235,7 +232,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
         LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
         LLVMValueRef current = LLVMBuildLoad2(builder, intType, pointer, "current");
-        LLVMValueRef increase = LLVMConstInt(intType, Long.parseLong(ctx.INTEGER_VAL().getText()), 1);
+        LLVMValueRef increase = visit(ctx.expression());
 
         LLVMValueRef newValue = LLVMBuildAdd(builder, current, increase, "new");
         LLVMBuildStore(builder, newValue, pointer);

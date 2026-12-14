@@ -2,12 +2,9 @@
 int main() {
 
     int x = -10;
-    int y = 0;
+    bool y = FALSE;
 
-    while(isLarger(y, x)) {
-        print(x);
-        x+=1;
-    }
+    x += isLarger(x, y);
 
     for (int i = 11; x < i; i = i - 1) {
         print(x);
@@ -16,6 +13,11 @@ int main() {
     return 0;
 }
 
-bool isLarger(int x, int y) {
-    return x > y;
+int isLarger(int x, bool y) {
+
+    if (y) {
+        return x;
+    }
+
+    return 0;
 }
