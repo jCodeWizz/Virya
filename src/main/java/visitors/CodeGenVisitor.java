@@ -253,15 +253,19 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
             String operator = ctx.getChild(2 * i - 1).getText();
 
-            LLVMValueRef value;
+            int predicate = switch (operator) {
+                case "==" -> LLVMIntEQ;
+                case "!=" -> LLVMIntNE;
+                case ">"  -> LLVMIntSGT;
+                case "<"  -> LLVMIntSLT;
+                case ">=" -> LLVMIntSGE;
+                case "<=" -> LLVMIntSLE;
+                default -> throw new IllegalStateException(
+                        "Unknown comparison operator: " + operator
+                );
+            };
 
-            if (operator.equals("==")) {
-                value = LLVMBuildICmp(builder, LLVMIntEQ, result, right, "eqtmp");
-            } else {
-                value = LLVMBuildICmp(builder, LLVMIntNE, result, right, "ieqtmp");
-            }
-
-            result = value;
+            result = LLVMBuildICmp(builder, predicate, result, right, "comptmp");
         }
 
         return result;

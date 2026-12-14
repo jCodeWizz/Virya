@@ -30,7 +30,7 @@ variableAssignment : IDENTIFIER ASSIGN expression;
 
 expression : equalityExpression;
 
-equalityExpression : additiveExpression ((EQUALS | NOT_EQUALS) additiveExpression)*;
+equalityExpression : additiveExpression ((EQUALS | NOT_EQUALS | LARGER | SMALLER | LARGER_EQUALS | SMALLER_EQUALS) additiveExpression)*;
 
 additiveExpression : multiplicativeExpression ((PLUS | MINUS) multiplicativeExpression)*;
 

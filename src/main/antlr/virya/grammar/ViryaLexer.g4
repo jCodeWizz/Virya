@@ -20,11 +20,17 @@ PRIVATE : 'private';
 PUBLIC : 'public';
 
 // Thingies
+EQUALS : '==';
+NOT_EQUALS : '!=';
+LARGER_EQUALS : '>=';
+SMALLER_EQUALS : '<=';
+LARGER : '>';
+SMALLER : '<';
 SCOPE_OPEN : '{';
 SCOPE_CLOSE : '}';
 PAR_OPEN : '(';
 PAR_CLOSE : ')';
-INHERIT : '<';
+INHERIT : '<-';
 END_STATEMENT : ';';
 ASSIGN : '=';
 SEPERATE : ',';
@@ -32,8 +38,6 @@ PLUS : '+';
 MINUS : '-';
 MULTIPLY : '*';
 DIVIDE : '/';
-EQUALS : '==';
-NOT_EQUALS : '!=';
 
 // Instant values
 BOOL_VAL : 'TRUE' | 'FALSE';
