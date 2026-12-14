@@ -20,6 +20,8 @@ PRIVATE : 'private';
 PUBLIC : 'public';
 
 // Thingies
+INCREASE : '+=';
+INCREASE_ONE : '++';
 EQUALS : '==';
 NOT_EQUALS : '!=';
 LARGER_EQUALS : '>=';

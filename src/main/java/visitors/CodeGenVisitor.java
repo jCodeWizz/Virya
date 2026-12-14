@@ -230,6 +230,34 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitIncrease(ViryaParser.IncreaseContext ctx) {
+        LLVMTypeRef intType = LLVMInt32TypeInContext(context);
+
+        LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
+        LLVMValueRef current = LLVMBuildLoad2(builder, intType, pointer, "current");
+        LLVMValueRef increase = LLVMConstInt(intType, Long.parseLong(ctx.INTEGER_VAL().getText()), 1);
+
+        LLVMValueRef newValue = LLVMBuildAdd(builder, current, increase, "new");
+        LLVMBuildStore(builder, newValue, pointer);
+
+        return null;
+    }
+
+    @Override
+    public LLVMValueRef visitIncreaseOne(ViryaParser.IncreaseOneContext ctx) {
+        LLVMTypeRef intType = LLVMInt32TypeInContext(context);
+
+        LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
+        LLVMValueRef current = LLVMBuildLoad2(builder, intType, pointer, "current");
+        LLVMValueRef increase = LLVMConstInt(intType, 1, 1);
+
+        LLVMValueRef newValue = LLVMBuildAdd(builder, current, increase, "new");
+        LLVMBuildStore(builder, newValue, pointer);
+
+        return null;
+    }
+
+    @Override
     public LLVMValueRef visitVariableAssignment(ViryaParser.VariableAssignmentContext ctx) {
         LLVMValueRef pointer = variables.get(ctx.IDENTIFIER().getText());
         LLVMValueRef value = visit(ctx.expression());

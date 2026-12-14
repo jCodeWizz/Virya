@@ -1,12 +1,12 @@
 
 int main() {
 
-    int x = 10;
+    int x = -10;
     int y = 0;
 
-    while(isLarger(x, y)) {
+    while(isLarger(y, x)) {
         print(x);
-        x = x - 1;
+        x+=1;
     }
 
     for (int i = 11; x < i; i = i - 1) {

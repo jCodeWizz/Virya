@@ -3,7 +3,7 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: functionDeclaration*;
-statement: assignment | print | return | if | while | for;
+statement: assignment | increase | increaseOne | print | return | if | while | for;
 
 for : FOR PAR_OPEN assignment equalityExpression END_STATEMENT variableAssignment PAR_CLOSE scope;
 while : WHILE PAR_OPEN equalityExpression PAR_CLOSE scope;
@@ -19,6 +19,9 @@ parameter: type IDENTIFIER;
 arguments: expression (SEPERATE expression)*;
 
 scope: SCOPE_OPEN statement* SCOPE_CLOSE;
+
+increase : IDENTIFIER INCREASE INTEGER_VAL END_STATEMENT;
+increaseOne : IDENTIFIER INCREASE_ONE END_STATEMENT;
 
 assignment
     : variableDeclaration END_STATEMENT
