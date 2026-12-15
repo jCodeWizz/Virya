@@ -23,17 +23,14 @@ public class Virya {
 
     public static void main(String[] args) throws Exception {
 
-        ParseTree tree = Utils.parseTree("programs/while.vy");
 
-        TypeVisitor type = new TypeVisitor();
-        type.visit(tree);
-        CodeGenVisitor codeGen = new CodeGenVisitor(type.getFunctionSymbols());
-        LLVMValueRef function = codeGen.visit(tree);
+        Compile compile = new Compile();
+
+        LLVMValueRef function = compile.file("programs/fori.vy");
 
         try {
-            BytePointer ir = LLVMPrintModuleToString(codeGen.getModule());
-
-            LLVMModuleRef mod = codeGen.getModule();
+            BytePointer ir = LLVMPrintModuleToString(compile.module());
+            LLVMModuleRef mod = compile.module();
 
             // JIT and run
             LLVMLinkInMCJIT();
@@ -56,7 +53,6 @@ public class Virya {
             }
 
         } finally {
-            codeGen.dispose();
         }
     }
 }

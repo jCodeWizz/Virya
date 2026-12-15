@@ -15,7 +15,8 @@ ELSEIF : 'else if';
 PRINT : 'print';
 RETURN : 'return';
 
-// Visibility
+// Classes
+DEFINE : 'define';
 PRIVATE : 'private';
 PUBLIC : 'public';
 
@@ -42,9 +43,7 @@ MULTIPLY : '*';
 DIVIDE : '/';
 
 // Instant values
-BOOL_VAL : 'TRUE' | 'FALSE';
-TRUE : 'true';
-FALSE : 'false';
+BOOL_VAL : 'true' | 'false';
 IDENTIFIER : ('a'..'z'|'A'..'Z')+('a'..'z'|'A'..'Z'|'0'..'9')*;
 INTEGER_VAL : '0'| ('-')?'1'..'9'('0'..'9')*;
 STRING_VAL : '"' .*? '"';
