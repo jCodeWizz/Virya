@@ -15,13 +15,26 @@ public class Utils {
     public static ParseTree parseTree(String file) {
         try {
             String source = Files.readString(Path.of(file));
-            ViryaLexer lexer = new ViryaLexer(CharStreams.fromString(source));
-            CommonTokenStream tokens = new CommonTokenStream(lexer);
-            ViryaParser parser = new ViryaParser(tokens);
-            return parser.file();
+            return parseTreeDirect(source);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+    }
+
+    public static ParseTree testFile(String file) {
+        try {
+            String source = Files.readString(Path.of("programs/test/" + file + ".vy"));
+            return parseTreeDirect(source);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    public static ParseTree parseTreeDirect(String code) {
+        ViryaLexer lexer = new ViryaLexer(CharStreams.fromString(code));
+        CommonTokenStream tokens = new CommonTokenStream(lexer);
+        ViryaParser parser = new ViryaParser(tokens);
+        return parser.file();
     }
 
     public static List<Integer> getTokens(String input) {

@@ -1,5 +1,5 @@
 
-class Animal {
+define Animal {
 
      private bool isCow = false;
      public vec2 position
@@ -15,7 +15,7 @@ class Animal {
 
 }
 
-class Cow < Animal {
+define Cow is Animal {
 
     private int speed = 10;
     public float position = 5.3;
