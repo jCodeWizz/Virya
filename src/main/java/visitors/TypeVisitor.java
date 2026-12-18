@@ -9,6 +9,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.bytedeco.llvm.global.LLVM.LLVMStructCreateNamed;
+
 public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     private final Scopes<Type> scopes = new Scopes<>();
@@ -220,7 +222,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         Map<String, FunctionSymbol> functions = new HashMap<>();
         Map<String, FieldSymbol> fields = new HashMap<>();
         String name = ctx.IDENTIFIER().getText();
-        ClassSymbol classSymbol = new ClassSymbol(name, null, fields, functions);
+        ClassSymbol classSymbol = new ClassSymbol(name, LLVMStructCreateNamed(c.context(), name), fields, functions);
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
             FunctionSymbol f = registerFunction(function);

@@ -51,4 +51,5 @@ primitiveExpression
 type
     : INT
     | BOOL
+    | IDENTIFIER
     ;

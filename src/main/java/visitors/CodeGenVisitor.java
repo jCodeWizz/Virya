@@ -30,9 +30,13 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     private void generateClasses() {
         for (ClassSymbol classSymbol : c.classSymbols().values()) {
-            //classSymbol.
-
-            //classSymbol.LLVMStructCreateNamed(c.c.context()(), classSymbol.name());
+            PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(classSymbol.fields().size());
+            int index = 0;
+            for (FieldSymbol f : classSymbol.fields().values()) {
+                fields.put(index, Type.toLLVMType(f.type(), c.context()));
+                index++;
+            }
+            LLVMStructSetBody(classSymbol.llvmType(), fields, classSymbol.fields().size(), 0);
         }
     }
 
