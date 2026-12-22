@@ -17,6 +17,7 @@ RETURN : 'return';
 
 // Classes
 DEFINE : 'define';
+NEW : 'new';
 PRIVATE : 'private';
 PUBLIC : 'public';
 

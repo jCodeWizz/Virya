@@ -53,6 +53,7 @@ public class Virya {
             }
 
         } finally {
+            compile.dispose();
         }
     }
 }

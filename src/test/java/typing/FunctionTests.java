@@ -12,7 +12,7 @@ public class FunctionTests {
 
     @Before
     public void setup() {
-        visitor = new TypeVisitor();
+        visitor = new TypeVisitor(null);
     }
 
     @Test

@@ -40,6 +40,12 @@ public class Compile {
         return codeGen.visit(tree);
     }
 
+    public void dispose() {
+        LLVMDisposeBuilder(builder);
+        LLVMDisposeModule(module);
+        LLVMContextDispose(context);
+    }
+
     public LLVMModuleRef module() {
         return module;
     }

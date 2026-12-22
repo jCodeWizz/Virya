@@ -9,7 +9,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-import static org.bytedeco.llvm.global.LLVM.LLVMStructCreateNamed;
+import static org.bytedeco.llvm.global.LLVM.*;
 
 public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
@@ -18,6 +18,10 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     public TypeVisitor(Compile compile) {
         this.c = compile;
+
+        new Type("int", LLVMInt32TypeInContext(c.context()), LLVMInt32TypeInContext(c.context()));
+        new Type("bool", LLVMInt1TypeInContext(c.context()), LLVMInt1TypeInContext(c.context()));
+        new Type("float", LLVMFloatTypeInContext(c.context()), LLVMFloatTypeInContext(c.context()));
     }
 
     @Override
@@ -97,7 +101,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
             Type right = visit(ctx.additiveExpression(i));
 
             if (ctx.LARGER() != null || ctx.LARGER_EQUALS() != null || ctx.SMALLER() != null || ctx.SMALLER_EQUALS() != null) {
-                if (left != Type.INT || right != Type.INT) {
+                if (left != Type.valueOf("int") || right != Type.valueOf("int")) {
                     throw new TypeException(left, "number comparison");
                 }
             }
@@ -105,7 +109,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
             if (left != right) { throw new TypeException(left, right); }
         }
 
-        return ctx.additiveExpression().size() > 1 ? Type.BOOL : left;
+        return ctx.additiveExpression().size() > 1 ? Type.valueOf("bool") : left;
     }
 
     @Override
@@ -115,7 +119,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         for (int i = 1; i < ctx.multiplicativeExpression().size(); i++) {
             Type right = visit(ctx.multiplicativeExpression(i));
 
-            if (left != Type.INT && left != Type.FLOAT) { throw new TypeException(left, "additive"); }
+            if (left != Type.valueOf("int") && left != Type.valueOf("float")) { throw new TypeException(left, "additive"); }
             if (left != right) { throw new TypeException(left, right); }
         }
 
@@ -129,7 +133,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         for (int i = 1; i < ctx.primitiveExpression().size(); i++) {
             Type right = visit(ctx.primitiveExpression(i));
 
-            if (left != Type.INT && left != Type.FLOAT) { throw new TypeException(left, "multiplicative"); }
+            if (left != Type.valueOf("int") && left != Type.valueOf("float")) { throw new TypeException(left, "multiplicative"); }
             if (left != right) { throw new TypeException(left, right); }
         }
 
@@ -178,7 +182,15 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitType(ViryaParser.TypeContext ctx) {
-        return Type.valueOf(ctx.getText().toUpperCase());
+        if (ctx.IDENTIFIER() != null) {
+            String clazz = ctx.IDENTIFIER().getText();
+
+            if (c.classSymbols().containsKey(clazz)) {
+                return c.classSymbols().get(clazz).type();
+            }
+        }
+
+        return Type.valueOf(ctx.getText());
     }
 
     @Override
@@ -209,20 +221,25 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     }
 
     @Override
+    public Type visitObjectExpression(ViryaParser.ObjectExpressionContext ctx) {
+        return Type.valueOf(ctx.IDENTIFIER().getText());
+    }
+
+    @Override
     public Type visitIntegerExpression(ViryaParser.IntegerExpressionContext ctx) {
-        return Type.INT;
+        return Type.valueOf("int");
     }
 
     @Override
     public Type visitBoolExpression(ViryaParser.BoolExpressionContext ctx) {
-        return Type.BOOL;
+        return Type.valueOf("bool");
     }
 
     private ClassSymbol registerClass(ViryaParser.ClassDeclarationContext ctx) {
         Map<String, FunctionSymbol> functions = new HashMap<>();
         Map<String, FieldSymbol> fields = new HashMap<>();
         String name = ctx.IDENTIFIER().getText();
-        ClassSymbol classSymbol = new ClassSymbol(name, LLVMStructCreateNamed(c.context(), name), fields, functions);
+        ClassSymbol classSymbol = new ClassSymbol(name, new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0)), fields, functions);
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
             FunctionSymbol f = registerFunction(function);
@@ -246,14 +263,14 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     private FunctionSymbol registerFunction(ViryaParser.FunctionDeclarationContext ctx) {
 
         String name = ctx.IDENTIFIER().getText();
-        Type returnType = Type.valueOf(ctx.type().getText().toUpperCase());
+        Type returnType = visitType(ctx.type());
 
         List<Type> parameters = new ArrayList<>();
         List<String> names = new ArrayList<>();
 
         if (ctx.parameters() != null) {
             for (var parameter : ctx.parameters().parameter()) {
-                parameters.add(Type.valueOf(parameter.type().getText().toUpperCase()));
+                parameters.add(visitType(parameter.type()));
                 names.add(parameter.IDENTIFIER().getText());
             }
         }

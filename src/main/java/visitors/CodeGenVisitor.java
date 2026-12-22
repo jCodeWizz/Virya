@@ -33,10 +33,10 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
             PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(classSymbol.fields().size());
             int index = 0;
             for (FieldSymbol f : classSymbol.fields().values()) {
-                fields.put(index, Type.toLLVMType(f.type(), c.context()));
+                fields.put(index, f.type().getStorageType());
                 index++;
             }
-            LLVMStructSetBody(classSymbol.llvmType(), fields, classSymbol.fields().size(), 0);
+            LLVMStructSetBody(classSymbol.type().getStructureType(), fields, classSymbol.fields().size(), 0);
         }
     }
 
@@ -44,10 +44,10 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         for (FunctionSymbol f : c.functionSymbols().values()) {
             PointerPointer<LLVMTypeRef> args = new PointerPointer<>(f.parameterTypes().size());
             for (int i = 0; i < f.parameterTypes().size(); i++) {
-                args.put(i, Type.toLLVMType(f.parameterTypes().get(i), c.context()));
+                args.put(i, f.parameterTypes().get(i).getStorageType());
             }
 
-            LLVMTypeRef functionType = LLVMFunctionType(Type.toLLVMType(f.returnType(), c.context()), args, f.parameterTypes().size(), 0);
+            LLVMTypeRef functionType = LLVMFunctionType(f.returnType().getStorageType(), args, f.parameterTypes().size(), 0);
             LLVMValueRef function = LLVMAddFunction(c.module(), f.name(), functionType);
             LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(c.context(), function, "entry");
             LLVMPositionBuilderAtEnd(c.builder(), entry);
@@ -106,7 +106,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
             String name = f.parameterIds().get(i);
 
-            LLVMTypeRef type = Type.toLLVMType(f.parameterTypes().get(i), c.context());
+            LLVMTypeRef type = f.parameterTypes().get(i).getStorageType();
 
             LLVMValueRef argument = LLVMGetParam(function, i);
             LLVMValueRef pointer = LLVMBuildAlloca(c.builder(), type, name);
@@ -221,7 +221,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
-        LLVMTypeRef type = Type.toLLVMType(Type.valueOf(ctx.type().getText().toUpperCase()), c.context());
+        LLVMTypeRef type = Type.valueOf(ctx.type().getText()).getStorageType();
 
         LLVMValueRef value = visit(ctx.expression());
         LLVMValueRef pointer = LLVMBuildAlloca(c.builder(), type, ctx.IDENTIFIER().getText());
@@ -403,6 +403,17 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitObjectExpression(ViryaParser.ObjectExpressionContext ctx) {
+        ClassSymbol s = c.classSymbols().get(ctx.IDENTIFIER().getText());
+
+        LLVMTypeRef type = s.type().getStructureType();
+
+        LLVMValueRef ref = LLVMBuildMalloc(c.builder(), type, s.name());
+
+        return ref;
+    }
+
+    @Override
     public LLVMValueRef visitPrint(ViryaParser.PrintContext ctx) {
         LLVMValueRef value = visit(ctx.expression());
         LLVMValueRef format = LLVMBuildGlobalStringPtr(c.builder(), "%d\n", ".format");
@@ -412,15 +423,5 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         args.put(1, value);
 
         return LLVMBuildCall2(c.builder(), printfType, printfFunction, args, 2, "");
-    }
-
-    public LLVMModuleRef getModule() {
-        return c.module();
-    }
-
-    public void dispose() {
-        LLVMDisposeBuilder(c.builder());
-        LLVMDisposeModule(c.module());
-        LLVMContextDispose(c.context());
     }
 }

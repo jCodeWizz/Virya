@@ -14,8 +14,6 @@ define Cow {
 }
 
 int main() {
-
-    print(55);
-
+    Cow cowObject2 = new Cow();
     return 0;
 }

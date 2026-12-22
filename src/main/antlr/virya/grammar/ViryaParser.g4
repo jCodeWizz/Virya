@@ -41,7 +41,8 @@ additiveExpression : multiplicativeExpression ((PLUS | MINUS) multiplicativeExpr
 multiplicativeExpression : primitiveExpression((MULTIPLY | DIVIDE) primitiveExpression)*;
 
 primitiveExpression
-    : INTEGER_VAL                                   #integerExpression
+    : NEW IDENTIFIER PAR_OPEN arguments? PAR_CLOSE  #objectExpression
+    | INTEGER_VAL                                   #integerExpression
     | BOOL_VAL                                      #boolExpression
     | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #functionExpression
     | IDENTIFIER                                    #variableExpression
