@@ -144,7 +144,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitIncrease(ViryaParser.IncreaseContext ctx) {
 
         Type expression = visit(ctx.expression());
-        Type current = scopes.get(ctx.IDENTIFIER().getText());
+        Type current = visitPointer(ctx.pointer());
 
         if (expression != current) { throw new TypeException(expression, current); }
 
@@ -153,7 +153,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitIncreaseOne(ViryaParser.IncreaseOneContext ctx) {
-        return scopes.get(ctx.IDENTIFIER().getText());
+        return visitPointer(ctx.pointer());
     }
 
     @Override
@@ -173,7 +173,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitVariableAssignment(ViryaParser.VariableAssignmentContext ctx) {
 
         Type expression = visit(ctx.expression());
-        Type variable = scopes.get(ctx.IDENTIFIER().getText());
+        Type variable = visitPointer(ctx.pointer());
 
         if (variable != expression) { throw new TypeException(expression, variable); }
 
@@ -200,7 +200,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitVariableExpression(ViryaParser.VariableExpressionContext ctx) {
-        return scopes.get(ctx.IDENTIFIER().getText());
+        return visitPointer(ctx.pointer());
     }
 
     @Override
@@ -233,6 +233,23 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     @Override
     public Type visitBoolExpression(ViryaParser.BoolExpressionContext ctx) {
         return Type.valueOf("bool");
+    }
+
+    @Override
+    public Type visitPointer(ViryaParser.PointerContext ctx) {
+        if (ctx.FROM() == null) {
+            return scopes.get(ctx.IDENTIFIER(0).getText());
+        } else {
+
+            System.out.println("Symbols: " + c.classSymbols());
+            System.out.println(ctx.IDENTIFIER(0).getText());
+
+            Type t = scopes.get(ctx.IDENTIFIER(0).getText());
+
+            ClassSymbol s = c.classSymbols().get(t.getName());
+            FieldSymbol f = s.fields().get(ctx.IDENTIFIER(1).getText());
+            return f.type();
+        }
     }
 
     private ClassSymbol registerClass(ViryaParser.ClassDeclarationContext ctx) {

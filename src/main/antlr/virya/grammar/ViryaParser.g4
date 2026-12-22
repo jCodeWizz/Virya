@@ -14,6 +14,8 @@ return : RETURN expression END_STATEMENT;
 functionDeclaration: type IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
 classDeclaration: DEFINE IDENTIFIER SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
 
+pointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER ;
+
 parameters: parameter (SEPERATE parameter)*;
 parameter: type IDENTIFIER;
 
@@ -21,8 +23,8 @@ arguments: expression (SEPERATE expression)*;
 
 scope: SCOPE_OPEN statement* SCOPE_CLOSE;
 
-increase : IDENTIFIER INCREASE expression END_STATEMENT;
-increaseOne : IDENTIFIER INCREASE_ONE END_STATEMENT;
+increase : pointer INCREASE expression END_STATEMENT;
+increaseOne : pointer INCREASE_ONE END_STATEMENT;
 
 assignment
     : variableDeclaration END_STATEMENT
@@ -30,7 +32,7 @@ assignment
     ;
 
 variableDeclaration : type IDENTIFIER ASSIGN expression;
-variableAssignment : IDENTIFIER ASSIGN expression;
+variableAssignment : pointer ASSIGN expression;
 
 expression : equalityExpression;
 
@@ -45,7 +47,7 @@ primitiveExpression
     | INTEGER_VAL                                   #integerExpression
     | BOOL_VAL                                      #boolExpression
     | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #functionExpression
-    | IDENTIFIER                                    #variableExpression
+    | pointer                                       #variableExpression
     | PAR_OPEN expression PAR_CLOSE                 #parExpression
     ;
 

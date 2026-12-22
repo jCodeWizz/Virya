@@ -35,6 +35,7 @@ SCOPE_CLOSE : '}';
 PAR_OPEN : '(';
 PAR_CLOSE : ')';
 INHERIT : '<-';
+FROM : '.';
 END_STATEMENT : ';';
 ASSIGN : '=';
 SEPERATE : ',';
