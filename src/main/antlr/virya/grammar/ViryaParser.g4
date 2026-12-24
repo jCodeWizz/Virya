@@ -12,7 +12,7 @@ print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
 return : RETURN expression END_STATEMENT;
 
 functionDeclaration: type IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
-classDeclaration: DEFINE IDENTIFIER SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
+classDeclaration: DEFINE IDENTIFIER (INHERIT IDENTIFIER)? SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
 
 pointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER ;
 

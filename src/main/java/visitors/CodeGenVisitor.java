@@ -6,6 +6,7 @@ import org.bytedeco.llvm.LLVM.*;
 import virya.grammar.ViryaParser;
 import virya.grammar.ViryaParserBaseVisitor;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -30,13 +31,14 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     private void generateClasses() {
         for (ClassSymbol classSymbol : c.classSymbols().values()) {
-            PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(classSymbol.fields().size());
+            List<FieldSymbol> fieldSymbols = classSymbol.getFields();
+            PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(fieldSymbols.size());
             int index = 0;
-            for (FieldSymbol f : classSymbol.fields().values()) {
+            for (FieldSymbol f : fieldSymbols) {
                 fields.put(index, f.type().getStorageType());
                 index++;
             }
-            LLVMStructSetBody(classSymbol.type().getStructureType(), fields, classSymbol.fields().size(), 0);
+            LLVMStructSetBody(classSymbol.getType().getStructureType(), fields, fieldSymbols.size(), 0);
         }
     }
 
@@ -384,7 +386,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         } else {
             VariableSymbol variable = variables.get(pointerContext.IDENTIFIER(0).getText());
             ClassSymbol clazz = c.classSymbols().get(variable.type().getName());
-            FieldSymbol field = clazz.fields().get(pointerContext.IDENTIFIER(1).getText());
+            FieldSymbol field = clazz.findField(pointerContext.IDENTIFIER(1).getText());
 
             return LLVMBuildLoad2(c.builder(), field.type().getStorageType(), pointer, pointerContext.getText());
         }
@@ -418,12 +420,12 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     @Override
     public LLVMValueRef visitObjectExpression(ViryaParser.ObjectExpressionContext ctx) {
         ClassSymbol s = c.classSymbols().get(ctx.IDENTIFIER().getText());
-        LLVMTypeRef type = s.type().getStructureType();
-        LLVMValueRef ref = LLVMBuildMalloc(c.builder(), type, s.name());
+        LLVMTypeRef type = s.getType().getStructureType();
+        LLVMValueRef ref = LLVMBuildMalloc(c.builder(), type, s.getName());
 
-        for (FieldSymbol f : s.fields().values()) {
+        for (FieldSymbol f : s.getFields()) {
             LLVMValueRef value = visitExpression(f.expression());
-            LLVMValueRef pointer = LLVMBuildStructGEP2(c.builder(), s.type().getStructureType(), ref, f.index(), f.name() + ".ptr");
+            LLVMValueRef pointer = LLVMBuildStructGEP2(c.builder(), s.getType().getStructureType(), ref, s.findIndex(f), f.name() + ".ptr");
             LLVMBuildStore(c.builder(), value, pointer);
         }
 
@@ -437,10 +439,10 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         } else {
             VariableSymbol var = variables.get(ctx.IDENTIFIER(0).getText());
             ClassSymbol clazz = c.classSymbols().get(var.type().getName());
-            FieldSymbol field = clazz.fields().get(ctx.IDENTIFIER(1).getText());
+            FieldSymbol field = clazz.findField(ctx.IDENTIFIER(1).getText());
 
             LLVMValueRef objectPointer = LLVMBuildLoad2(c.builder(), var.type().getStorageType(), var.pointer(), "object");
-            return LLVMBuildStructGEP2(c.builder(), clazz.type().getStructureType(), objectPointer, field.index(), field.name() + ".ptr");
+            return LLVMBuildStructGEP2(c.builder(), clazz.getType().getStructureType(), objectPointer, clazz.findIndex(field), field.name() + ".ptr");
         }
     }
 

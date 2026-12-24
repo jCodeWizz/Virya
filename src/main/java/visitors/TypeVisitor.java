@@ -26,9 +26,18 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitFile(ViryaParser.FileContext ctx) {
+
+
+        Map<String, ViryaParser.ClassDeclarationContext> declarations = new HashMap<>();
         for (ViryaParser.ClassDeclarationContext classDeclaration : ctx.classDeclaration()) {
-            ClassSymbol symbol = registerClass(classDeclaration);
-            c.classSymbols().put(symbol.name(), symbol);
+            String name = classDeclaration.IDENTIFIER(0).getText();
+
+            c.classSymbols().put(name, new ClassSymbol(name,  new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0))));
+            declarations.put(name, classDeclaration);
+        }
+
+        for (ViryaParser.ClassDeclarationContext classDeclaration : ctx.classDeclaration()) {
+            registerClass(classDeclaration, declarations);
         }
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
@@ -186,7 +195,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
             String clazz = ctx.IDENTIFIER().getText();
 
             if (c.classSymbols().containsKey(clazz)) {
-                return c.classSymbols().get(clazz).type();
+                return c.classSymbols().get(clazz).getType();
             }
         }
 
@@ -240,41 +249,47 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         if (ctx.FROM() == null) {
             return scopes.get(ctx.IDENTIFIER(0).getText());
         } else {
-
-            System.out.println("Symbols: " + c.classSymbols());
-            System.out.println(ctx.IDENTIFIER(0).getText());
-
             Type t = scopes.get(ctx.IDENTIFIER(0).getText());
 
             ClassSymbol s = c.classSymbols().get(t.getName());
-            FieldSymbol f = s.fields().get(ctx.IDENTIFIER(1).getText());
+            FieldSymbol f = s.findField(ctx.IDENTIFIER(1).getText());
             return f.type();
         }
     }
 
-    private ClassSymbol registerClass(ViryaParser.ClassDeclarationContext ctx) {
-        Map<String, FunctionSymbol> functions = new HashMap<>();
-        Map<String, FieldSymbol> fields = new HashMap<>();
-        String name = ctx.IDENTIFIER().getText();
-        ClassSymbol classSymbol = new ClassSymbol(name, new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0)), fields, functions);
+    private void registerClass(ViryaParser.ClassDeclarationContext ctx, Map<String, ViryaParser.ClassDeclarationContext> declarations) {
+        String name = ctx.IDENTIFIER(0).getText();
+
+        if (!declarations.containsKey(ctx.IDENTIFIER(0).getText())) {
+            return;
+        }
+
+        ClassSymbol classSymbol = c.classSymbols().get(name);
+
+        if (ctx.INHERIT() != null) {
+            registerClass(declarations.get(ctx.IDENTIFIER(1).getText()), declarations);
+            classSymbol.setParent(c.classSymbols().get(ctx.IDENTIFIER(1).getText()));
+        }
+
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
             FunctionSymbol f = registerFunction(function);
-            functions.put(f.name(), f);
+            classSymbol.addMethod(f.name(), f);
         }
 
         int index = 0;
         for (ViryaParser.VariableDeclarationContext variableDeclaration : ctx.variableDeclaration()) {
-            FieldSymbol s = registerField(variableDeclaration, index);
-            fields.put(s.name(), s);
+            FieldSymbol s = registerField(classSymbol, variableDeclaration, index);
+            classSymbol.addField(s.name(), s);
             index++;
         }
 
-        return classSymbol;
+        declarations.remove(name);
+        c.classSymbols().put(name, classSymbol);
     }
 
-    private FieldSymbol registerField(ViryaParser.VariableDeclarationContext ctx, int index) {
-        return new FieldSymbol(ctx.IDENTIFIER().getText(), visitType(ctx.type()), index, ctx.expression());
+    private FieldSymbol registerField(ClassSymbol clazz, ViryaParser.VariableDeclarationContext ctx, int index) {
+        return new FieldSymbol(ctx.IDENTIFIER().getText(), visitType(ctx.type()), index, ctx.expression(), clazz);
     }
 
     private FunctionSymbol registerFunction(ViryaParser.FunctionDeclarationContext ctx) {

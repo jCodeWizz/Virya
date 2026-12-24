@@ -34,7 +34,7 @@ SCOPE_OPEN : '{';
 SCOPE_CLOSE : '}';
 PAR_OPEN : '(';
 PAR_CLOSE : ')';
-INHERIT : '<-';
+INHERIT : 'inherit';
 FROM : '.';
 END_STATEMENT : ';';
 ASSIGN : '=';
