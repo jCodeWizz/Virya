@@ -274,7 +274,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     }
 
     private FieldSymbol registerField(ViryaParser.VariableDeclarationContext ctx, int index) {
-        return new FieldSymbol(ctx.IDENTIFIER().getText(), visitType(ctx.type()), index);
+        return new FieldSymbol(ctx.IDENTIFIER().getText(), visitType(ctx.type()), index, ctx.expression());
     }
 
     private FunctionSymbol registerFunction(ViryaParser.FunctionDeclarationContext ctx) {

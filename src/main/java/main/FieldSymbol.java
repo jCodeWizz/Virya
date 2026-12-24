@@ -1,7 +1,10 @@
 package main;
 
+import virya.grammar.ViryaParser;
+
 public record FieldSymbol(
         String name,
         Type type,
-        int index
+        int index,
+        ViryaParser.ExpressionContext expression
 ) {}
