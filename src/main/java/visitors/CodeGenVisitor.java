@@ -137,12 +137,12 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitReturn(ViryaParser.ReturnContext ctx) {
+        if (ctx.expression() != null) {
+            LLVMValueRef value = visit(ctx.expression());
+            return LLVMBuildRet(c.builder(), value);
+        }
 
-        LLVMValueRef value = visit(ctx.expression());
-
-        LLVMBuildRet(c.builder(), value);
-
-        return null;
+        return LLVMBuildRetVoid(c.builder());
     }
 
     @Override
@@ -446,7 +446,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
                 function,
                 arguments,
                 argumentSize + offset,
-                "calltmp"
+                functionType.equals(Type.valueOf("void").getStorageType()) ? "" : "calltmp"
         );
     }
 

@@ -19,6 +19,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public TypeVisitor(Compile compile) {
         this.c = compile;
 
+        new Type("void", LLVMVoidTypeInContext(c.context()), LLVMVoidTypeInContext(c.context()));
         new Type("int", LLVMInt32TypeInContext(c.context()), LLVMInt32TypeInContext(c.context()));
         new Type("bool", LLVMInt1TypeInContext(c.context()), LLVMInt1TypeInContext(c.context()));
         new Type("float", LLVMFloatTypeInContext(c.context()), LLVMFloatTypeInContext(c.context()));
@@ -304,7 +305,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     private FunctionSymbol registerFunction(ViryaParser.FunctionDeclarationContext ctx, ClassSymbol clazz) {
 
         String name = ctx.IDENTIFIER().getText();
-        Type returnType = visitType(ctx.type());
+        Type returnType = ctx.VOID() == null ? visitType(ctx.type()) : Type.valueOf("void");
 
         List<Type> parameters = new ArrayList<>();
         List<String> names = new ArrayList<>();

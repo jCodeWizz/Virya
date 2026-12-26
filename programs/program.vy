@@ -5,8 +5,8 @@ define Animal {
      public vec2 position
 
      public void move() {
-        position.x += 5;
-        position.y++;
+        this.position.x += 5;
+        this.position.y++;
      }
 
      public void noise() {
@@ -21,6 +21,6 @@ define Cow is Animal {
     public float position = 5.3;
 
     public void noise() {
-        print(position);
+        print(this.position);
     }
 }

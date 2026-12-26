@@ -3,15 +3,15 @@ parser grammar ViryaParser;
 options { tokenVocab = ViryaLexer; }
 
 file: (functionDeclaration | classDeclaration)*;
-statement: assignment | increase | increaseOne | print | return | if | while | for;
+statement: functionCall END_STATEMENT | assignment | increase | increaseOne | print | return | if | while | for;
 
 for : FOR PAR_OPEN assignment equalityExpression END_STATEMENT variableAssignment PAR_CLOSE scope;
 while : WHILE PAR_OPEN equalityExpression PAR_CLOSE scope;
 if : IF PAR_OPEN equalityExpression PAR_CLOSE scope (ELSE scope)?;
 print : PRINT PAR_OPEN expression PAR_CLOSE END_STATEMENT;
-return : RETURN expression END_STATEMENT;
+return : RETURN expression? END_STATEMENT;
 
-functionDeclaration: type IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
+functionDeclaration: (type | VOID) IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
 classDeclaration: DEFINE IDENTIFIER (INHERIT IDENTIFIER)? SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
 
 pointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER ;
