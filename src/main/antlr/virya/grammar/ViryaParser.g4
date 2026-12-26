@@ -15,6 +15,8 @@ functionDeclaration: type IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
 classDeclaration: DEFINE IDENTIFIER (INHERIT IDENTIFIER)? SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
 
 pointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER ;
+functionPointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER;
+functionCall: functionPointer PAR_OPEN arguments? PAR_CLOSE;
 
 parameters: parameter (SEPERATE parameter)*;
 parameter: type IDENTIFIER;
@@ -46,7 +48,7 @@ primitiveExpression
     : NEW IDENTIFIER PAR_OPEN arguments? PAR_CLOSE  #objectExpression
     | INTEGER_VAL                                   #integerExpression
     | BOOL_VAL                                      #boolExpression
-    | IDENTIFIER PAR_OPEN arguments? PAR_CLOSE      #functionExpression
+    | functionCall                                  #functionExpression
     | pointer                                       #variableExpression
     | PAR_OPEN expression PAR_CLOSE                 #parExpression
     ;

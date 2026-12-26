@@ -23,7 +23,6 @@ public class Virya {
 
     public static void main(String[] args) throws Exception {
 
-
         Compile compile = new Compile();
 
         LLVMValueRef function = compile.file("programs/object.vy");

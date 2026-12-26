@@ -10,9 +10,14 @@ public record FieldSymbol(
         ClassSymbol declaredIn
 ) {
 
-
     @Override
     public String toString() {
-        return "";
+        return "FieldSymbol{" +
+                "name='" + name + '\'' +
+                ", type=" + type +
+                ", index=" + index +
+                ", expression=" + expression +
+                ", declaredIn=" +
+                '}';
     }
 }

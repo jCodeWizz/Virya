@@ -42,17 +42,27 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         }
     }
 
+    private void generateFunctionHeaders(FunctionSymbol f, String name) {
+        PointerPointer<LLVMTypeRef> args = new PointerPointer<>(f.parameterTypes().size());
+        for (int i = 0; i < f.parameterTypes().size(); i++) {
+            args.put(i, f.parameterTypes().get(i).getStorageType());
+        }
+
+        LLVMTypeRef functionType = LLVMFunctionType(f.returnType().getStorageType(), args, f.parameterTypes().size(), 0);
+        LLVMValueRef function = LLVMAddFunction(c.module(), name, functionType);
+        LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(c.context(), function, "entry");
+        LLVMPositionBuilderAtEnd(c.builder(), entry);
+    }
+
     private void generateFunctionHeaders() {
         for (FunctionSymbol f : c.functionSymbols().values()) {
-            PointerPointer<LLVMTypeRef> args = new PointerPointer<>(f.parameterTypes().size());
-            for (int i = 0; i < f.parameterTypes().size(); i++) {
-                args.put(i, f.parameterTypes().get(i).getStorageType());
-            }
+            generateFunctionHeaders(f, f.name());
+        }
 
-            LLVMTypeRef functionType = LLVMFunctionType(f.returnType().getStorageType(), args, f.parameterTypes().size(), 0);
-            LLVMValueRef function = LLVMAddFunction(c.module(), f.name(), functionType);
-            LLVMBasicBlockRef entry = LLVMAppendBasicBlockInContext(c.context(), function, "entry");
-            LLVMPositionBuilderAtEnd(c.builder(), entry);
+        for (ClassSymbol classSymbol : c.classSymbols().values()) {
+            for (FunctionSymbol functionSymbol : classSymbol.getMethods().values()) {
+                generateFunctionHeaders(functionSymbol, classSymbol.getName() + "#" + functionSymbol.name());
+            }
         }
     }
 
@@ -95,10 +105,10 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitFunctionDeclaration(ViryaParser.FunctionDeclarationContext ctx) {
+        FunctionSymbol f = resolveFunction(ctx);
+        String fName = resolveFunctionName(ctx, f);
 
-        FunctionSymbol f = c.functionSymbols().get(ctx.IDENTIFIER().getText());
-
-        LLVMValueRef function = LLVMGetNamedFunction(c.module(), f.name());
+        LLVMValueRef function = LLVMGetNamedFunction(c.module(), fName);
         LLVMBasicBlockRef entry = LLVMGetEntryBasicBlock(function);
         LLVMPositionBuilderAtEnd(c.builder(), entry);
 
@@ -224,6 +234,11 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitClassDeclaration(ViryaParser.ClassDeclarationContext ctx) {
+        for (ViryaParser.FunctionDeclarationContext method : ctx.functionDeclaration()) {
+            visit(method);
+        }
+
+
         return null;
     }
 
@@ -393,18 +408,36 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
-    public LLVMValueRef visitFunctionExpression(ViryaParser.FunctionExpressionContext ctx) {
-        FunctionSymbol f = c.functionSymbols().get(ctx.IDENTIFIER().getText());
+    public LLVMValueRef visitFunctionPointer(ViryaParser.FunctionPointerContext ctx) {
 
-        LLVMValueRef function = LLVMGetNamedFunction(c.module(), f.name());
+        if (ctx.FROM() == null) {
+            FunctionSymbol f = c.functionSymbols().get(ctx.IDENTIFIER(0).getText());
+            return LLVMGetNamedFunction(c.module(), f.name());
+        }
+
+        ClassSymbol clazz = c.classSymbols().get(variables.get(ctx.IDENTIFIER(0).getText()).type().getName());
+        FunctionSymbol f = clazz.findFunction(ctx.IDENTIFIER(1).getText());
+        return LLVMGetNamedFunction(c.module(), f.definedIn().getName() + "#" + f.name());
+
+    }
+
+    @Override
+    public LLVMValueRef visitFunctionCall(ViryaParser.FunctionCallContext ctx) {
+        LLVMValueRef function = visitFunctionPointer(ctx.functionPointer());
         LLVMTypeRef functionType = LLVMGlobalGetValueType(function);
 
-        PointerPointer<LLVMValueRef> arguments = new PointerPointer<>(f.parameterTypes().size());
+        boolean isMethod = ctx.functionPointer().FROM() != null;
+        int offset = isMethod ? 1 : 0;
+        int argumentSize = ctx.arguments() == null ? 0 : ctx.arguments().SEPERATE().size() + 1;
+        PointerPointer<LLVMValueRef> arguments = new PointerPointer<>(argumentSize + offset);
 
-        for (int i = 0; i < f.parameterTypes().size(); i++) {
+        if (isMethod) {
+            arguments.put(0, getMethodReceiver(ctx.functionPointer()));
+        }
+
+        for (int i = 0; i < argumentSize; i++) {
             LLVMValueRef argument = visit(ctx.arguments().expression(i));
-
-            arguments.put(i, argument);
+            arguments.put(i + offset, argument);
         }
 
         return LLVMBuildCall2(
@@ -412,9 +445,14 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
                 functionType,
                 function,
                 arguments,
-                f.parameterTypes().size(),
+                argumentSize + offset,
                 "calltmp"
         );
+    }
+
+    @Override
+    public LLVMValueRef visitFunctionExpression(ViryaParser.FunctionExpressionContext ctx) {
+        return visitFunctionCall(ctx.functionCall());
     }
 
     @Override
@@ -456,5 +494,35 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         args.put(1, value);
 
         return LLVMBuildCall2(c.builder(), printfType, printfFunction, args, 2, "");
+    }
+
+    private FunctionSymbol resolveFunction(ViryaParser.FunctionDeclarationContext ctx) {
+        String name = ctx.IDENTIFIER().getText();
+
+        if (ctx.getParent() instanceof ViryaParser.ClassDeclarationContext classCtx) {
+            ClassSymbol clazz = c.classSymbols().get(
+                    classCtx.IDENTIFIER(0).getText()
+            );
+
+            return clazz.findFunction(name);
+        }
+
+        return c.functionSymbols().get(name);
+    }
+
+    private String resolveFunctionName(ViryaParser.FunctionDeclarationContext ctx, FunctionSymbol f) {
+        if (ctx.getParent() instanceof ViryaParser.ClassDeclarationContext classCtx) {
+            ClassSymbol clazz = c.classSymbols().get(classCtx.IDENTIFIER(0).getText());
+
+            return clazz.getName() + "#" + f.name();
+        }
+
+        return f.name();
+    }
+
+    private LLVMValueRef getMethodReceiver(ViryaParser.FunctionPointerContext ctx) {
+        VariableSymbol receiver = variables.get(ctx.IDENTIFIER(0).getText());
+
+        return LLVMBuildLoad2(c.builder(), receiver.type().getStorageType(), receiver.pointer(), "this");
     }
 }

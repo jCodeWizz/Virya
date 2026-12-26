@@ -1,29 +1,51 @@
 
-define Cow inherit Animal {
-    int milk = 500;
-}
-
 define Animal {
-    int x = 100;
-    int y = 10;
-    Food food = new Food();
+
+    int x = 0;
+    int y = 0;
+
+    int getX() {
+        return this.x;
+    }
+
+    int getY() {
+        return this.y;
+    }
+
 }
 
-define Food {
-    int value = 11110;
-    int char = 88;
+define Cow inherit Animal {
+
+    int milk = 0;
+
+    int getMilk() {
+        return this.milk;
+    }
+
+    int getGrowth() {
+        return -1;
+    }
 }
 
+define BabyCow inherit Cow {
+    int growth = 10;
+
+    int getGrowth() {
+        return this.growth;
+    }
+}
 
 int main() {
-    Cow cowObject = new Cow();
+    BabyCow instance1 = new BabyCow();
 
-    print(cowObject.x);
-    print(cowObject.y);
-    print(cowObject.milk);
+    instance1.x = 1;
+    instance1.y = 2;
+    instance1.milk = 3;
 
-    Food food = cowObject.food;
-    print(food.value);
+    print(instance1.getX());
+    print(instance1.getY());
+    print(instance1.getMilk());
+    print(instance1.getGrowth());
 
     return 0;
 }

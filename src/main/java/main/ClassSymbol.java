@@ -45,13 +45,30 @@ public class ClassSymbol {
         methods.put(name, function);
     }
 
+    public Map<String, FunctionSymbol> getMethods() {
+        return methods;
+    }
+
+    public List<FunctionSymbol> getFunctions() {
+        List<FunctionSymbol> functions = new ArrayList<>();
+
+        if (parent != null) {
+            functions.addAll(parent.getFunctions());
+        }
+
+        return functions;
+    }
+
     public int findIndex(FieldSymbol field) {
         if (field.declaredIn() == this) {
-            return field.index();
+
+            int size = parent == null ? 0 : parent.getFields().size();
+
+            return size + field.index();
         }
 
         if (parent != null) {
-            return fields.size() + parent.findIndex(field);
+            return parent.findIndex(field);
         }
         return -1;
     }
