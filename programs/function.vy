@@ -1,12 +1,23 @@
 
-int main() {
+define Cow {
 
-    printX(4);
+    int x = 10;
+    int y = 20;
+    int speed = 5;
 
-    return 0;
+    void move() {
+        this.x += this.speed;
+        this.y += this.speed;
+        return;
+    }
+
 }
 
-void printX(int x) {
-    print(x);
-    return;
+int main() {
+    Cow cow = new Cow();
+    cow.move();
+    print(cow.x);
+    print(cow.y);
+
+    return 0;
 }
