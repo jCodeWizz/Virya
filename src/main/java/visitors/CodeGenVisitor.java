@@ -12,6 +12,7 @@ import java.util.List;
 import java.util.Map;
 
 import static org.bytedeco.llvm.global.LLVM.*;
+import static org.bytedeco.llvm.global.LLVM.LLVMConstInt;
 
 public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
@@ -462,7 +463,14 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         LLVMValueRef ref = LLVMBuildMalloc(c.builder(), type, s.getName());
 
         for (FieldSymbol f : s.getFields()) {
-            LLVMValueRef value = visitExpression(f.expression());
+            LLVMValueRef value;
+
+            if (f.expression() == null) {
+                value = LLVMConstInt(Type.valueOf("int").getStorageType(), 0, 1);
+            } else {
+                value = visitExpression(f.expression());
+            }
+
             LLVMValueRef pointer = LLVMBuildStructGEP2(c.builder(), s.getType().getStructureType(), ref, s.findIndex(f), f.name() + ".ptr");
             LLVMBuildStore(c.builder(), value, pointer);
         }

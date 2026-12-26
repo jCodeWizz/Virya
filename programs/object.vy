@@ -1,8 +1,18 @@
 
-define Animal {
+define Vector2 {
 
     int x = 0;
     int y = 0;
+
+    void setX(int x) {
+        this.x = x;
+        return;
+    }
+
+    void setY(int y) {
+        this.y = y;
+        return;
+    }
 
     int getX() {
         return this.x;
@@ -11,41 +21,15 @@ define Animal {
     int getY() {
         return this.y;
     }
-
-}
-
-define Cow inherit Animal {
-
-    int milk = 0;
-
-    int getMilk() {
-        return this.milk;
-    }
-
-    int getGrowth() {
-        return -1;
-    }
-}
-
-define BabyCow inherit Cow {
-    int growth = 10;
-
-    int getGrowth() {
-        return this.growth;
-    }
 }
 
 int main() {
-    BabyCow instance1 = new BabyCow();
+    Vector2 v = new Vector2();
 
-    instance1.x = 1;
-    instance1.y = 2;
-    instance1.milk = 3;
+    v.setX(10);
+    print(v.getX());
 
-    print(instance1.getX());
-    print(instance1.getY());
-    print(instance1.getMilk());
-    print(instance1.getGrowth());
+    print(v.referenceCount);
 
     return 0;
 }

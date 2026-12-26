@@ -25,7 +25,7 @@ public class Virya {
 
         Compile compile = new Compile();
 
-        LLVMValueRef function = compile.file("programs/function.vy");
+        LLVMValueRef function = compile.file("programs/object.vy");
 
         try {
             BytePointer ir = LLVMPrintModuleToString(compile.module());

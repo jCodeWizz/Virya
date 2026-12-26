@@ -2,12 +2,14 @@ package visitors;
 
 import exceptions.TypeException;
 import main.*;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.bytedeco.javacpp.PointerPointer;
+import org.bytedeco.llvm.LLVM.LLVMTypeRef;
+import util.Utils;
 import virya.grammar.ViryaParser;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 import static org.bytedeco.llvm.global.LLVM.*;
 
@@ -23,6 +25,24 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         new Type("int", LLVMInt32TypeInContext(c.context()), LLVMInt32TypeInContext(c.context()));
         new Type("bool", LLVMInt1TypeInContext(c.context()), LLVMInt1TypeInContext(c.context()));
         new Type("float", LLVMFloatTypeInContext(c.context()), LLVMFloatTypeInContext(c.context()));
+
+        addObjectClass();
+    }
+
+    private void addObjectClass() {
+        String name = "RootObject";
+        Type t = new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0));
+        ClassSymbol clazz = new ClassSymbol(name, t);
+
+        clazz.addField("referenceCount", new FieldSymbol("referenceCount", Type.valueOf("int"), 0, null, clazz));
+        c.classSymbols().put(name, clazz);
+        PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(1);
+        fields.put(0, Type.valueOf("int").getStorageType());
+
+
+
+
+        LLVMStructSetBody(clazz.getType().getStructureType(), fields, 1, 0);
     }
 
     @Override
@@ -279,6 +299,8 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
         if (ctx.INHERIT() != null) {
             classSymbol.setParent(c.classSymbols().get(ctx.IDENTIFIER(1).getText()));
+        } else {
+            classSymbol.setParent(c.classSymbols().get("RootObject"));
         }
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
@@ -295,7 +317,6 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
             index++;
         }
 
-        c.classSymbols().put(name, classSymbol);
     }
 
     private FieldSymbol registerField(ClassSymbol clazz, ViryaParser.VariableDeclarationContext ctx, int index) {
