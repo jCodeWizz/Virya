@@ -46,6 +46,7 @@ multiplicativeExpression : primitiveExpression((MULTIPLY | DIVIDE) primitiveExpr
 
 primitiveExpression
     : NEW IDENTIFIER PAR_OPEN arguments? PAR_CLOSE  #objectExpression
+    | NULL                                          #nullExpression
     | INTEGER_VAL                                   #integerExpression
     | BOOL_VAL                                      #boolExpression
     | functionCall                                  #functionExpression

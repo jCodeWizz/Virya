@@ -21,6 +21,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public TypeVisitor(Compile compile) {
         this.c = compile;
 
+        new Type("null", null, null);
         new Type("void", LLVMVoidTypeInContext(c.context()), LLVMVoidTypeInContext(c.context()));
         new Type("int", LLVMInt32TypeInContext(c.context()), LLVMInt32TypeInContext(c.context()));
         new Type("bool", LLVMInt1TypeInContext(c.context()), LLVMInt1TypeInContext(c.context()));
@@ -193,7 +194,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         Type expression = visit(ctx.expression());
         Type type = visit(ctx.type());
 
-        if (expression != type) { throw new TypeException(expression, type); }
+        if (expression != type && !expression.equals(Type.valueOf("null"))) { throw new TypeException(expression, type); }
 
         scopes.put(ctx.IDENTIFIER().getText(), visitType(ctx.type()));
 
@@ -206,7 +207,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         Type expression = visit(ctx.expression());
         Type variable = visitPointer(ctx.pointer());
 
-        if (variable != expression) { throw new TypeException(expression, variable); }
+        if (variable != expression && !expression.equals(Type.valueOf("null"))) { throw new TypeException(expression, variable); }
 
         return null;
     }
@@ -278,6 +279,11 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     @Override
     public Type visitBoolExpression(ViryaParser.BoolExpressionContext ctx) {
         return Type.valueOf("bool");
+    }
+
+    @Override
+    public Type visitNullExpression(ViryaParser.NullExpressionContext ctx) {
+        return Type.valueOf("null");
     }
 
     @Override

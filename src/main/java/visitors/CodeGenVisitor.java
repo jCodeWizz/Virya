@@ -409,6 +409,11 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     @Override
+    public LLVMValueRef visitNullExpression(ViryaParser.NullExpressionContext ctx) {
+        return LLVMConstNull(LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0));
+    }
+
+    @Override
     public LLVMValueRef visitFunctionPointer(ViryaParser.FunctionPointerContext ctx) {
 
         if (ctx.FROM() == null) {

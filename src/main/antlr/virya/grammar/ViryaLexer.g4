@@ -5,6 +5,7 @@ INT : 'int';
 STRING : 'string';
 BOOL : 'bool';
 VOID : 'void';
+NULL : 'null';
 
 // Flow
 IF : 'if';
