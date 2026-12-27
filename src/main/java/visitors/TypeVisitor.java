@@ -134,11 +134,12 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
             if (ctx.LARGER() != null || ctx.LARGER_EQUALS() != null || ctx.SMALLER() != null || ctx.SMALLER_EQUALS() != null) {
                 if (left != Type.valueOf("int") || right != Type.valueOf("int")) {
-                    throw new TypeException(left, "number comparison");
+                    //TODO: throw new TypeException(left, "number comparison");
                 }
             }
-
-            if (left != right) { throw new TypeException(left, right); }
+            if (left != Type.valueOf("null") && right != Type.valueOf("null")) {
+                if (left != right) { throw new TypeException(left, right); }
+            }
         }
 
         return ctx.additiveExpression().size() > 1 ? Type.valueOf("bool") : left;
@@ -192,8 +193,10 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
 
         Type expression = visit(ctx.expression());
-        Type type = visit(ctx.type());
 
+
+
+        Type type = visit(ctx.type());
         if (expression != type && !expression.equals(Type.valueOf("null"))) { throw new TypeException(expression, type); }
 
         scopes.put(ctx.IDENTIFIER().getText(), visitType(ctx.type()));
