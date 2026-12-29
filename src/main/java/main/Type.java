@@ -15,12 +15,26 @@ public class Type {
     private LLVMTypeRef storageType;
     private LLVMTypeRef structureType;
 
+    private final Type valueType;
+
     public Type(String name, LLVMTypeRef structureType, LLVMTypeRef storageType) {
         this.name = name;
         this.storageType = storageType;
         this.structureType = structureType;
         this.id = ID++;
         types.put(name, this);
+
+        this.valueType = null;
+    }
+
+    public Type(String name, LLVMTypeRef structureType, LLVMTypeRef storageType, Type valueType) {
+        this.name = name;
+        this.storageType = storageType;
+        this.structureType = structureType;
+        this.id = ID++;
+        types.put(name, this);
+
+        this.valueType = valueType;
     }
 
     @Override
@@ -45,6 +59,14 @@ public class Type {
 
     public LLVMTypeRef getStructureType() {
         return structureType;
+    }
+
+    public Type getValueType() {
+        return valueType;
+    }
+
+    public boolean isArray() {
+        return this.valueType != null;
     }
 
     public static Type valueOf(String name) {

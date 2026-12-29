@@ -18,8 +18,19 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     private final Scopes<Type> scopes = new Scopes<>();
     private final Compile c;
 
+    private final LLVMTypeRef arrayType;
+    private final LLVMTypeRef arrayPointerType;
+
     public TypeVisitor(Compile compile) {
         this.c = compile;
+
+        arrayPointerType = LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0);
+        arrayType = LLVMStructCreateNamed(c.context(), "Array");
+
+        PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(2);
+        fields.put(0, LLVMInt32TypeInContext(c.context()));
+        fields.put(1, arrayPointerType);
+        LLVMStructSetBody(arrayType, fields, 2, 0);
 
         new Type("null", null, null);
         new Type("void", LLVMVoidTypeInContext(c.context()), LLVMVoidTypeInContext(c.context()));
@@ -27,10 +38,10 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         new Type("bool", LLVMInt1TypeInContext(c.context()), LLVMInt1TypeInContext(c.context()));
         new Type("float", LLVMFloatTypeInContext(c.context()), LLVMFloatTypeInContext(c.context()));
 
-        addObjectClass();
+        createRootObjectClass();
     }
 
-    private void addObjectClass() {
+    private void createRootObjectClass() {
         String name = "RootObject";
         Type t = new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0));
         ClassSymbol clazz = new ClassSymbol(name, t);
@@ -193,9 +204,6 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitVariableDeclaration(ViryaParser.VariableDeclarationContext ctx) {
 
         Type expression = visit(ctx.expression());
-
-
-
         Type type = visit(ctx.type());
         if (expression != type && !expression.equals(Type.valueOf("null"))) { throw new TypeException(expression, type); }
 
@@ -217,6 +225,12 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitType(ViryaParser.TypeContext ctx) {
+
+        if (ctx.type() != null) {
+            Type type = visitType(ctx.type());
+            return getArrayType(type);
+        }
+
         if (ctx.IDENTIFIER() != null) {
             String clazz = ctx.IDENTIFIER().getText();
 
@@ -245,28 +259,39 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitFunctionCall(ViryaParser.FunctionCallContext ctx) {
-        return visitFunctionPointer(ctx.functionPointer());
-        /*
-        if (ctx.arguments() != null) {
-            for (int i = 0; i < ctx.arguments().expression().size(); i++) {
-                Type type = visit(ctx.arguments().expression(i));
-                Type expected = f.parameterTypes().get(i);
 
-                if (type != expected) { throw new TypeException(type, expected); }
+        FunctionSymbol function = resolveFunctionSymbol(ctx.functionPointer());
+
+        int offset = ctx.functionPointer().FROM() != null ? 1 : 0;
+        int actualCount = ctx.arguments() == null ? 0 : ctx.arguments().expression().size();
+
+        for (int i = 0; i < actualCount; i++) {
+            Type actual = visit(ctx.arguments().expression(i));
+            Type expected = function.parameterTypes().get(i + offset);
+
+            if (actual != expected) {
+                throw new TypeException(actual, expected);
             }
-        }*/
+        }
+
+        return function.returnType();
     }
 
     @Override
     public Type visitFunctionPointer(ViryaParser.FunctionPointerContext ctx) {
-        if (ctx.FROM() == null) {
-            FunctionSymbol f = c.functionSymbols().get(ctx.IDENTIFIER(0).getText());
-            return f.returnType();
-        } else {
-            ClassSymbol clazz = c.classSymbols().get(scopes.get(ctx.IDENTIFIER(0).getText()).getName());
-            FunctionSymbol f = clazz.findFunction(ctx.IDENTIFIER(1).getText());
-            return f.returnType();
+        return resolveFunctionSymbol(ctx).returnType();
+    }
+
+    @Override
+    public Type visitArrayExpression(ViryaParser.ArrayExpressionContext ctx) {
+        Type type = visitType(ctx.type());
+
+        Type sizeType = visitExpression(ctx.expression());
+        if (sizeType != Type.valueOf("int")) {
+            throw new TypeException(sizeType, Type.valueOf("int"));
         }
+
+        return getArrayType(type);
     }
 
     @Override
@@ -291,15 +316,48 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     @Override
     public Type visitPointer(ViryaParser.PointerContext ctx) {
-        if (ctx.FROM() == null) {
-            return scopes.get(ctx.IDENTIFIER(0).getText());
-        } else {
-            Type t = scopes.get(ctx.IDENTIFIER(0).getText());
+        Type current = scopes.get(ctx.IDENTIFIER().getText());
 
-            ClassSymbol s = c.classSymbols().get(t.getName());
-            FieldSymbol f = s.findField(ctx.IDENTIFIER(1).getText());
-            return f.type();
+        for (ViryaParser.PointerSuffixContext suffix : ctx.pointerSuffix()) {
+            if (suffix.FROM() != null) {
+                ClassSymbol clazz = c.classSymbols().get(current.getName());
+                FieldSymbol field = clazz.findField(suffix.IDENTIFIER().getText());
+
+                current = field.type();
+            } else {
+                Type indexType = visit(suffix.expression());
+                if (indexType != Type.valueOf("int")) {
+                    throw new TypeException(indexType, Type.valueOf("int"));
+                }
+
+                current = current.getValueType();
+            }
         }
+
+        return current;
+    }
+
+    private FunctionSymbol resolveFunctionSymbol(ViryaParser.FunctionPointerContext ctx) {
+        if (ctx.FROM() == null) {
+            return c.functionSymbols().get(ctx.IDENTIFIER(0).getText());
+        }
+
+        Type receiverType = scopes.get(ctx.IDENTIFIER(0).getText());
+        ClassSymbol clazz = c.classSymbols().get(receiverType.getName());
+
+        return clazz.findFunction(ctx.IDENTIFIER(1).getText());
+    }
+
+    private Type getArrayType(Type valueType) {
+        String name = valueType.getName() + "[]";
+
+        Type type = Type.valueOf(name);
+
+        if (type == null) {
+            return new Type(name, arrayType, arrayPointerType, valueType);
+        }
+
+        return type;
     }
 
     private void registerClass(ViryaParser.ClassDeclarationContext ctx) {

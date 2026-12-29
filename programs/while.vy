@@ -2,7 +2,7 @@
 int main() {
 
     int x = -10;
-    bool y = FALSE;
+    bool y = false;
 
     x += isLarger(x, y);
 

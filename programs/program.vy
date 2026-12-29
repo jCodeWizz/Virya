@@ -15,7 +15,7 @@ define Animal {
 
 }
 
-define Cow is Animal {
+define Cow inherit Animal {
 
     private int speed = 10;
     public float position = 5.3;

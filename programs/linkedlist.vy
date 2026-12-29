@@ -66,10 +66,6 @@ define List {
 
         return v.get(index);
     }
-
-    int findValue(int val) {
-        return 0;
-    }
 }
 
 int main() {

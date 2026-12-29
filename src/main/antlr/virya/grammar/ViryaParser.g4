@@ -14,7 +14,9 @@ return : RETURN expression? END_STATEMENT;
 functionDeclaration: (type | VOID) IDENTIFIER PAR_OPEN parameters? PAR_CLOSE scope;
 classDeclaration: DEFINE IDENTIFIER (INHERIT IDENTIFIER)? SCOPE_OPEN (functionDeclaration | variableDeclaration END_STATEMENT)* SCOPE_CLOSE;
 
-pointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER ;
+pointer: IDENTIFIER pointerSuffix*;
+pointerSuffix: FROM IDENTIFIER | ARR_OPEN expression ARR_CLOSE;
+
 functionPointer: IDENTIFIER | IDENTIFIER FROM IDENTIFIER;
 functionCall: functionPointer PAR_OPEN arguments? PAR_CLOSE;
 
@@ -45,7 +47,8 @@ additiveExpression : multiplicativeExpression ((PLUS | MINUS) multiplicativeExpr
 multiplicativeExpression : primitiveExpression((MULTIPLY | DIVIDE) primitiveExpression)*;
 
 primitiveExpression
-    : NEW IDENTIFIER PAR_OPEN arguments? PAR_CLOSE  #objectExpression
+    : NEW type ARR_OPEN expression ARR_CLOSE  #arrayExpression
+    | NEW IDENTIFIER PAR_OPEN arguments? PAR_CLOSE  #objectExpression
     | NULL                                          #nullExpression
     | INTEGER_VAL                                   #integerExpression
     | BOOL_VAL                                      #boolExpression
@@ -57,5 +60,6 @@ primitiveExpression
 type
     : INT
     | BOOL
+    | type ARR_OPEN ARR_CLOSE
     | IDENTIFIER
     ;
