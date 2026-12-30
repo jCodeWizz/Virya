@@ -2,10 +2,8 @@ package visitors;
 
 import exceptions.TypeException;
 import main.*;
-import org.antlr.v4.runtime.tree.ParseTree;
 import org.bytedeco.javacpp.PointerPointer;
 import org.bytedeco.llvm.LLVM.LLVMTypeRef;
-import util.Utils;
 import virya.grammar.ViryaParser;
 
 import java.util.ArrayList;
@@ -47,7 +45,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         ClassSymbol clazz = new ClassSymbol(name, t);
 
         clazz.addField("referenceCount", new FieldSymbol("referenceCount", Type.valueOf("int"), 0, null, clazz));
-        c.classSymbols().put(name, clazz);
+        c.addClass(clazz);
         PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(1);
         fields.put(0, Type.valueOf("int").getStorageType());
 
@@ -61,7 +59,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitFile(ViryaParser.FileContext ctx) {
         for (ViryaParser.ClassDeclarationContext classDeclaration : ctx.classDeclaration()) {
             String name = classDeclaration.IDENTIFIER(0).getText();
-            c.classSymbols().put(name, new ClassSymbol(name, new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0))));
+            c.addClass(new ClassSymbol(name, new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0))));
         }
 
         for (ViryaParser.ClassDeclarationContext classDeclaration : ctx.classDeclaration()) {
@@ -70,7 +68,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
             FunctionSymbol symbol = registerFunction(function, null);
-            c.functionSymbols().put(symbol.name(), symbol);
+            c.addFunction(symbol);
         }
 
         System.out.println(c.classSymbols());
@@ -116,7 +114,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         if (ctx.getParent() instanceof ViryaParser.ClassDeclarationContext classCtx) {
             String className = classCtx.IDENTIFIER(0).getText();
 
-            scopes.put("this", c.classSymbols().get(className).getType());
+            scopes.put("this", c.getClass(className).getType());
         }
 
         if (ctx.parameters() != null) {
@@ -234,9 +232,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         if (ctx.IDENTIFIER() != null) {
             String clazz = ctx.IDENTIFIER().getText();
 
-            if (c.classSymbols().containsKey(clazz)) {
-                return c.classSymbols().get(clazz).getType();
-            }
+            return c.getClass(clazz).getType();
         }
 
         return Type.valueOf(ctx.getText());
@@ -320,7 +316,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
         for (ViryaParser.PointerSuffixContext suffix : ctx.pointerSuffix()) {
             if (suffix.FROM() != null) {
-                ClassSymbol clazz = c.classSymbols().get(current.getName());
+                ClassSymbol clazz = c.getClass(current.getName());
                 FieldSymbol field = clazz.findField(suffix.IDENTIFIER().getText());
 
                 current = field.type();
@@ -339,11 +335,11 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     private FunctionSymbol resolveFunctionSymbol(ViryaParser.FunctionPointerContext ctx) {
         if (ctx.FROM() == null) {
-            return c.functionSymbols().get(ctx.IDENTIFIER(0).getText());
+            return c.getFunction(ctx.IDENTIFIER(0).getText());
         }
 
         Type receiverType = scopes.get(ctx.IDENTIFIER(0).getText());
-        ClassSymbol clazz = c.classSymbols().get(receiverType.getName());
+        ClassSymbol clazz = c.getClass(receiverType.getName());
 
         return clazz.findFunction(ctx.IDENTIFIER(1).getText());
     }
@@ -362,12 +358,12 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
 
     private void registerClass(ViryaParser.ClassDeclarationContext ctx) {
         String name = ctx.IDENTIFIER(0).getText();
-        ClassSymbol classSymbol = c.classSymbols().get(name);
+        ClassSymbol classSymbol = c.getClass(name);
 
         if (ctx.INHERIT() != null) {
-            classSymbol.setParent(c.classSymbols().get(ctx.IDENTIFIER(1).getText()));
+            classSymbol.setParent(c.getClass(ctx.IDENTIFIER(1).getText()));
         } else {
-            classSymbol.setParent(c.classSymbols().get("RootObject"));
+            classSymbol.setParent(c.getClass("RootObject"));
         }
 
         for (ViryaParser.FunctionDeclarationContext function : ctx.functionDeclaration()) {
@@ -413,8 +409,10 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
                 clazz
         );
 
-        if (c.functionSymbols().containsKey(name)) {
-            throw new RuntimeException("Duplicate function: " + name);
+        for (FunctionSymbol fs : c.functionSymbols()) {
+            if (fs.name().equalsIgnoreCase(name)) {
+                throw new RuntimeException("Duplicate function: " + name);
+            }
         }
 
         return symbol;

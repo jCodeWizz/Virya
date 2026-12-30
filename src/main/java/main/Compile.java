@@ -9,7 +9,9 @@ import util.Utils;
 import visitors.CodeGenVisitor;
 import visitors.TypeVisitor;
 
+import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 import static org.bytedeco.llvm.global.LLVM.*;
@@ -58,11 +60,43 @@ public class Compile {
         return builder;
     }
 
-    public Map<String, FunctionSymbol> functionSymbols() {
-        return functions;
+    public Collection<FunctionSymbol> functionSymbols() {
+        return functions.values();
     }
 
-    public Map<String, ClassSymbol> classSymbols() {
-        return classes;
+    public Collection<ClassSymbol> classSymbols() {
+        return classes.values();
+    }
+
+    public FunctionSymbol getFunction(String name) {
+        if (functions.containsKey(name)) {
+            return functions.get(name);
+        }
+
+        throw new IllegalStateException("Global function not found: " + name);
+    }
+
+    public ClassSymbol getClass(String name) {
+        if (classes.containsKey(name)) {
+            return classes.get(name);
+        }
+
+        throw new IllegalStateException("Class not found: " + name);
+    }
+
+    public void addFunction(FunctionSymbol function) {
+        if (functions.containsKey(function.name())) {
+            throw new IllegalStateException("Duplicate function name: " + function.name());
+        }
+
+        functions.put(function.name(), function);
+    }
+
+    public void addClass(ClassSymbol classSymbol) {
+        if (classes.containsKey(classSymbol.getName())) {
+            throw new IllegalStateException("Duplicate class name: " + classSymbol.getName());
+        }
+
+        classes.put(classSymbol.getName(), classSymbol);
     }
 }

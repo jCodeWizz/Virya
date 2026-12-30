@@ -2,7 +2,7 @@ package main;
 
 import java.util.*;
 
-public class Scopes<T> {
+public class  Scopes<T> {
 
     private final Deque<Map<String, T>> scopes = new ArrayDeque<>();
 

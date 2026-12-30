@@ -31,7 +31,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     private void generateClasses() {
-        for (ClassSymbol classSymbol : c.classSymbols().values()) {
+        for (ClassSymbol classSymbol : c.classSymbols()) {
             List<FieldSymbol> fieldSymbols = classSymbol.getFields();
             PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(fieldSymbols.size());
             int index = 0;
@@ -56,11 +56,11 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     }
 
     private void generateFunctionHeaders() {
-        for (FunctionSymbol f : c.functionSymbols().values()) {
+        for (FunctionSymbol f : c.functionSymbols()) {
             generateFunctionHeaders(f, f.name());
         }
 
-        for (ClassSymbol classSymbol : c.classSymbols().values()) {
+        for (ClassSymbol classSymbol : c.classSymbols()) {
             for (FunctionSymbol functionSymbol : classSymbol.getMethods().values()) {
                 generateFunctionHeaders(functionSymbol, classSymbol.getName() + "#" + functionSymbol.name());
             }
@@ -420,11 +420,11 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
     public LLVMValueRef visitFunctionPointer(ViryaParser.FunctionPointerContext ctx) {
 
         if (ctx.FROM() == null) {
-            FunctionSymbol f = c.functionSymbols().get(ctx.IDENTIFIER(0).getText());
+            FunctionSymbol f = c.getFunction(ctx.IDENTIFIER(0).getText());
             return LLVMGetNamedFunction(c.module(), f.name());
         }
 
-        ClassSymbol clazz = c.classSymbols().get(variables.get(ctx.IDENTIFIER(0).getText()).type().getName());
+        ClassSymbol clazz = c.getClass(variables.get(ctx.IDENTIFIER(0).getText()).type().getName());
         FunctionSymbol f = clazz.findFunction(ctx.IDENTIFIER(1).getText());
         return LLVMGetNamedFunction(c.module(), f.definedIn().getName() + "#" + f.name());
 
@@ -459,7 +459,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
     @Override
     public LLVMValueRef visitObjectExpression(ViryaParser.ObjectExpressionContext ctx) {
-        ClassSymbol s = c.classSymbols().get(ctx.IDENTIFIER().getText());
+        ClassSymbol s = c.getClass(ctx.IDENTIFIER().getText());
         LLVMTypeRef type = s.getType().getStructureType();
         LLVMValueRef ref = LLVMBuildMalloc(c.builder(), type, s.getName());
 
@@ -488,7 +488,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
         for (ViryaParser.PointerSuffixContext suffix : ctx.pointerSuffix()) {
             if (suffix.FROM() != null) {
-                ClassSymbol clazz = c.classSymbols().get(currentType.getName());
+                ClassSymbol clazz = c.getClass(currentType.getName());
 
                 FieldSymbol field = clazz.findField(suffix.IDENTIFIER().getText());
                 LLVMValueRef object = LLVMBuildLoad2(c.builder(), currentType.getStorageType(), address, "object");
@@ -536,17 +536,17 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
         String name = ctx.IDENTIFIER().getText();
 
         if (ctx.getParent() instanceof ViryaParser.ClassDeclarationContext classCtx) {
-            ClassSymbol clazz = c.classSymbols().get(classCtx.IDENTIFIER(0).getText());
+            ClassSymbol clazz = c.getClass(classCtx.IDENTIFIER(0).getText());
 
             return clazz.findFunction(name);
         }
 
-        return c.functionSymbols().get(name);
+        return c.getFunction(name);
     }
 
     private String resolveFunctionName(ViryaParser.FunctionDeclarationContext ctx, FunctionSymbol f) {
         if (ctx.getParent() instanceof ViryaParser.ClassDeclarationContext classCtx) {
-            ClassSymbol clazz = c.classSymbols().get(classCtx.IDENTIFIER(0).getText());
+            ClassSymbol clazz = c.getClass(classCtx.IDENTIFIER(0).getText());
 
             return clazz.getName() + "#" + f.name();
         }
@@ -565,7 +565,7 @@ public class CodeGenVisitor extends ViryaParserBaseVisitor<LLVMValueRef> {
 
         for (ViryaParser.PointerSuffixContext suffix : ctx.pointerSuffix()) {
             if (suffix.FROM() != null) {
-                ClassSymbol clazz = c.classSymbols().get(current.getName());
+                ClassSymbol clazz = c.getClass(current.getName());
                 FieldSymbol field = clazz.findField(suffix.IDENTIFIER().getText());
 
                 current = field.type();

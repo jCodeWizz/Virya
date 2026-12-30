@@ -70,7 +70,7 @@ public class ClassSymbol {
         if (parent != null) {
             return parent.findIndex(field);
         }
-        return -1;
+        throw new IllegalStateException("Field: " + field.name() + " is not a member of " + name);
     }
 
     public List<FieldSymbol> getFields() {
@@ -92,7 +92,7 @@ public class ClassSymbol {
             return parent.findFunction(name);
         }
 
-        return null;
+        throw new IllegalStateException("Function: " + name + " is not a member of " + name);
     }
 
     public FieldSymbol findField(String name) {
@@ -104,7 +104,7 @@ public class ClassSymbol {
             return parent.findField(name);
         }
 
-        return null;
+        throw new IllegalStateException("Field: " + name + " is not a member of " + name);
     }
 
     @Override
