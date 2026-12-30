@@ -4,6 +4,7 @@ import virya.grammar.ViryaParser;
 
 public record FieldSymbol(
         String name,
+        boolean isPublic,
         Type type,
         int index,
         ViryaParser.ExpressionContext expression,
@@ -14,6 +15,7 @@ public record FieldSymbol(
     public String toString() {
         return "FieldSymbol{" +
                 "name='" + name + '\'' +
+                ", isPublic=" + isPublic +
                 ", type=" + type +
                 ", index=" + index +
                 ", expression=" + expression +

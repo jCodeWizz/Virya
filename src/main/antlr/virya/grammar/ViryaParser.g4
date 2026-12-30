@@ -35,7 +35,7 @@ assignment
     | variableAssignment END_STATEMENT
     ;
 
-variableDeclaration : type IDENTIFIER ASSIGN expression;
+variableDeclaration : (PUBLIC | PRIVATE)? type IDENTIFIER ASSIGN expression;
 variableAssignment : pointer ASSIGN expression;
 
 expression : equalityExpression;
