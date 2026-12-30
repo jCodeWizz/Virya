@@ -44,7 +44,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         Type t = new Type(name, LLVMStructCreateNamed(c.context(), name), LLVMPointerType(LLVMInt8TypeInContext(c.context()), 0));
         ClassSymbol clazz = new ClassSymbol(name, t);
 
-        clazz.addField("referenceCount", new FieldSymbol("referenceCount", Type.valueOf("int"), 0, null, clazz));
+        clazz.addField("referenceCount", new FieldSymbol("referenceCount", false, Type.valueOf("int"), 0, null, clazz));
         c.addClass(clazz);
         PointerPointer<LLVMTypeRef> fields = new PointerPointer<>(1);
         fields.put(0, Type.valueOf("int").getStorageType());
@@ -383,7 +383,7 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     }
 
     private FieldSymbol registerField(ClassSymbol clazz, ViryaParser.VariableDeclarationContext ctx, int index) {
-        return new FieldSymbol(ctx.IDENTIFIER().getText(), visitType(ctx.type()), index, ctx.expression(), clazz);
+        return new FieldSymbol(ctx.IDENTIFIER().getText(), ctx.PUBLIC() != null, visitType(ctx.type()), index, ctx.expression(), clazz);
     }
 
     private FunctionSymbol registerFunction(ViryaParser.FunctionDeclarationContext ctx, ClassSymbol clazz) {
