@@ -2,6 +2,7 @@ package visitors;
 
 import exceptions.TypeException;
 import main.*;
+import org.antlr.v4.runtime.ParserRuleContext;
 import org.bytedeco.javacpp.PointerPointer;
 import org.bytedeco.llvm.LLVM.LLVMTypeRef;
 import virya.grammar.ViryaParser;
@@ -314,6 +315,8 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
     public Type visitPointer(ViryaParser.PointerContext ctx) {
         Type current = scopes.get(ctx.IDENTIFIER().getText());
 
+        System.out.println("Class name: " + usedInClassName(ctx));
+
         for (ViryaParser.PointerSuffixContext suffix : ctx.pointerSuffix()) {
             if (suffix.FROM() != null) {
                 ClassSymbol clazz = c.getClass(current.getName());
@@ -416,5 +419,20 @@ public class TypeVisitor extends virya.grammar.ViryaParserBaseVisitor<Type> {
         }
 
         return symbol;
+    }
+
+    private String usedInClassName(ViryaParser.PointerContext pointer) {
+        ParserRuleContext parent = pointer.getParent();
+
+        while (parent != null) {
+
+            if (parent instanceof ViryaParser.ClassDeclarationContext) {
+                return ((ViryaParser.ClassDeclarationContext) parent).IDENTIFIER(0).getText();
+            }
+
+            parent = parent.getParent();
+        }
+
+        return null;
     }
 }
